@@ -2,7 +2,9 @@
 cd /d %~dp0
 echo Starting Zumen Vector Kobo...
 echo Checking for updates...
-powershell -NoProfile -ExecutionPolicy Bypass -Command "try { Invoke-WebRequest -Uri 'https://codeload.github.com/senshoooosejyon-24/zumen-vector-kobo/zip/refs/heads/main' -OutFile 'update.zip' -TimeoutSec 20; Expand-Archive -Force 'update.zip' 'update_tmp'; Copy-Item -Recurse -Force 'update_tmp\zumen-vector-kobo-main\app\*' 'app\'; Copy-Item -Recurse -Force 'update_tmp\zumen-vector-kobo-main\demo_drawings\*' 'demo_drawings\'; Remove-Item -Recurse -Force 'update_tmp','update.zip'; Write-Host 'Updated to latest version.' } catch { Write-Host 'Update check skipped (offline?).' }"
+curl.exe -L --retry 3 -o update.zip "https://codeload.github.com/senshoooosejyon-24/zumen-vector-kobo/zip/refs/heads/main" 2>update.log
+if exist update.zip powershell -NoProfile -ExecutionPolicy Bypass -Command "try { Expand-Archive -Force update.zip update_tmp; Copy-Item -Recurse -Force update_tmp\zumen-vector-kobo-main\app\* app\; Copy-Item -Recurse -Force update_tmp\zumen-vector-kobo-main\demo_drawings\* demo_drawings\; Remove-Item -Recurse -Force update_tmp,update.zip; Write-Host Updated to latest version. } catch { Write-Host Update failed. }"
+if not exist app\server.py echo Update check skipped.
 echo.
 echo.
 set "PYCMD="
