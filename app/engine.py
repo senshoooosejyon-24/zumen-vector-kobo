@@ -343,7 +343,7 @@ class ConversionResult:
         """DXF with one layer per drawing layer; polygons are closed polylines.
         Points are simplified so Blender/CAD can open the file without choking."""
         unit = 1 / self.px_per_mm if self.px_per_mm else 1.0
-        tol = max(1.5, (self.px_per_mm or 0) * 2)  # ~2mm in drawing space
+        tol = 0.8  # keep corners sharp; do not chamfer rectangles
         def simplify(pts):
             if len(pts) < 4:
                 return pts
@@ -387,8 +387,24 @@ class ConversionResult:
                 polygon = simplify(polygon)
                 if len(polygon) < 3:
                     continue
+                # Snap near-horizontal/vertical edges exactly (rectangles stay rectangles)
+                snapped = [list(polygon[0])]
+                for x, y in polygon[1:]:
+                    px_, py_ = snapped[-1]
+                    if abs(y - py_) <= 2 and abs(x - px_) > 8:
+                        y = py_
+                    elif abs(x - px_) <= 2 and abs(y - py_) > 8:
+                        x = px_
+                    snapped.append([x, y])
+                polygon = [tuple(q) for q in snapped]
+                # Thin filled outlines become a single center line (no double lines)
+                xs0 = [q[0] for q in polygon]; ys0 = [q[1] for q in polygon]
+                bw, bh = max(xs0) - min(xs0), max(ys0) - min(ys0)
+                if layer.kind != "stroke" and min(bw, bh) <= 6 and max(bw, bh) >= 24:
+                    cx, cy = (min(xs0) + max(xs0)) / 2, (min(ys0) + max(ys0)) / 2
+                    polygon = [(min(xs0), cy), (max(xs0), cy)] if bw >= bh else [(cx, min(ys0)), (cx, max(ys0))]
                 xs = [q[0] for q in polygon]; ys = [q[1] for q in polygon]
-                if (max(xs) - min(xs)) * (max(ys) - min(ys)) < 9:
+                if len(polygon) >= 3 and (max(xs) - min(xs)) * (max(ys) - min(ys)) < 9:
                     continue  # drop specks smaller than ~3x3px
                 add(0, "POLYLINE"); add(8, layer.name); add(66, 1); add(70, 1 if layer.kind != "stroke" or len(polygon) > 2 else 0)
                 for x, y in polygon:
@@ -1378,7 +1394,7 @@ def convert(
     red_paths = _contours(red, line_eps, min_area=min_line_area)
     if light_paths:
         layers.append(Layer("light-lines", "原本・薄線と寸法線", "#555555", light_paths))
-    layers.append(Layer("black-lines", "原本・黒線と文字", "#000000" if match_finished_style else "#111111", black_paths))
+    layers.append(Layer("black-lines", "原本・黒線", "#000000" if match_finished_style else "#111111", black_paths))
     if red_paths:
         layers.append(Layer("red-walls", "原本・赤線（輪郭）", "#8f1d22", red_paths, visible=(not match_finished_style or finished_only)))
     if simplify_plan:
