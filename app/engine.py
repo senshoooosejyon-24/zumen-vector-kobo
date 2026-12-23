@@ -379,7 +379,7 @@ class ConversionResult:
         add(0, "ENDTAB"); add(0, "ENDSEC")
         add(0, "SECTION"); add(2, "ENTITIES")
         for layer in self.layers:
-            if not layer.visible:
+            if not layer.visible or layer.name in ('部屋・四角形', '寸法・通り芯'):
                 continue
             for polygon in layer.paths:
                 if len(polygon) < 3:
