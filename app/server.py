@@ -14,6 +14,7 @@ from flask import Flask, Response, jsonify, request, send_from_directory
 from engine import ConversionResult, convert, data_url
 
 BASE = Path(__file__).resolve().parent
+APP_VERSION = "1.1.0"
 app = Flask(__name__, static_folder=str(BASE / "static"), static_url_path="/static")
 app.config["MAX_CONTENT_LENGTH"] = 300 * 1024 * 1024
 JOBS: dict[str, dict] = {}
@@ -78,17 +79,38 @@ def _payload(job_id: str, result: ConversionResult) -> dict:
     }
 
 
+@app.after_request
+def _no_cache(response):
+    # 古い画面がブラウザに残って最新版と食い違う事故を防ぐ
+    if request.path == "/" or request.path.startswith("/static/") or request.path == "/health":
+        response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+        response.headers["Pragma"] = "no-cache"
+    return response
+
+
 @app.get("/")
 def index():
     index_file = BASE / "static" / "index.html"
     if not index_file.is_file():
         return "図面ベクター工房の画面ファイルが見つかりません。ZIPを展開し直してください。", 500
-    return Response(index_file.read_text(encoding="utf-8"), mimetype="text/html")
+    html = index_file.read_text(encoding="utf-8").replace("__APP_VERSION__", APP_VERSION)
+    return Response(html, mimetype="text/html")
 
 
 @app.get("/health")
 def health():
-    return jsonify(ok=True, app="図面ベクター工房")
+    import os
+    return jsonify(ok=True, app="図面ベクター工房", version=APP_VERSION, pid=os.getpid())
+
+
+@app.post("/api/shutdown")
+def shutdown():
+    # 新しい起動が古い画面プログラムを止めるための、同じパソコン内だけの入口
+    if request.remote_addr not in ("127.0.0.1", "::1"):
+        return jsonify(error="この操作は同じパソコンからだけできます。"), 403
+    import os
+    threading.Timer(0.2, lambda: os._exit(0)).start()
+    return jsonify(ok=True, version=APP_VERSION)
 
 
 @app.get("/demo/<path:filename>")
@@ -180,8 +202,8 @@ def api_batch():
 @app.post("/api/jobs/<job_id>/labels")
 def api_labels(job_id: str):
     job = JOBS.get(job_id)
-    if not job:
-        return jsonify(error="変換結果が見つかりません。再変換してください。"), 404
+    if not job or job.get("status") != "done":
+        return jsonify(error="変換がまだ終わっていません。終わってから操作してください。"), 409
     data = request.get_json(silent=True, force=True) or {}
     if isinstance(data, list):
         job["result"].labels = data
@@ -195,8 +217,8 @@ def api_labels(job_id: str):
 @app.post("/api/jobs/<job_id>/layers")
 def api_layers(job_id: str):
     job = JOBS.get(job_id)
-    if not job:
-        return jsonify(error="変換結果が見つかりません。再変換してください。"), 404
+    if not job or job.get("status") != "done":
+        return jsonify(error="変換がまだ終わっていません。終わってから操作してください。"), 409
     updates = request.get_json(silent=True, force=True) or []
     by_id = {item.get("id"): item for item in updates if isinstance(item, dict)}
     if "photo" in by_id:
@@ -227,8 +249,8 @@ def frames_preview(job_id: str):
 @app.get("/api/jobs/<job_id>/frames.zip")
 def download_frames(job_id: str):
     job = JOBS.get(job_id)
-    if not job:
-        return jsonify(error="変換結果が見つかりません。再変換してください。"), 404
+    if not job or job.get("status") != "done":
+        return jsonify(error="変換がまだ終わっていません。終わってから書き出してください。"), 409
     result: ConversionResult = job["result"]
     frames = [l for l in result.labels if l.get("frame")]
     if not frames:
@@ -253,8 +275,8 @@ def download_frames(job_id: str):
 @app.get("/api/jobs/<job_id>/download.<fmt>")
 def download(job_id: str, fmt: str):
     job = JOBS.get(job_id)
-    if not job:
-        return jsonify(error="変換結果が見つかりません。再変換してください。"), 404
+    if not job or job.get("status") != "done":
+        return jsonify(error="変換がまだ終わっていません。終わってから書き出してください。"), 409
     result: ConversionResult = job["result"]
     if fmt == "svg":
         data, mime = result.svg(), "image/svg+xml"
@@ -282,12 +304,43 @@ def _free_port(start: int = 8877) -> int:
     raise RuntimeError("空いているポートが見つかりません。")
 
 
+def _stop_previous_instances() -> None:
+    """前に開いた古い画面プログラムが残っていたら止める。
+
+    古い黒い画面が残ると、更新しても古い画面につながって
+    「ボタンがない」「エラーになる」事故が起きるため。
+    """
+    import time
+    import urllib.request
+    stopped = False
+    for port in range(8877, 8897):
+        try:
+            with urllib.request.urlopen(f"http://127.0.0.1:{port}/health", timeout=0.3) as resp:
+                info = json.loads(resp.read().decode("utf-8"))
+        except Exception:
+            continue
+        if info.get("app") != "図面ベクター工房":
+            continue
+        try:
+            req = urllib.request.Request(f"http://127.0.0.1:{port}/api/shutdown", method="POST")
+            urllib.request.urlopen(req, timeout=1).read()
+            print(f"前回の画面プログラム（版 {info.get('version', '不明')}）を止めました。")
+            stopped = True
+        except Exception:
+            print("前回の画面プログラムが残っています。黒い画面を全部閉じてから開き直してください。")
+    if stopped:
+        time.sleep(0.6)
+
+
 if __name__ == "__main__":
     import os
     host = os.environ.get("HOST", "127.0.0.1")
+    if host == "127.0.0.1" and not os.environ.get("PORT"):
+        _stop_previous_instances()
     port = int(os.environ.get("PORT", "0")) or _free_port()
     url = f"http://127.0.0.1:{port}"
     if host == "127.0.0.1":
         threading.Timer(1.0, lambda: webbrowser.open(url)).start()
-    print(f"図面ベクター工房: {url}")
+    print(f"図面ベクター工房 v{APP_VERSION}: {url}")
+    print("この黒い画面を開いている間だけ使えます。閉じるとソフトも止まります。")
     app.run(host=host, port=port, debug=False)
