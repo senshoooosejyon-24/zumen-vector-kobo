@@ -340,8 +340,33 @@ class ConversionResult:
 
 
     def dxf_bytes(self) -> bytes:
-        """DXF with one layer per drawing layer; polygons are closed polylines."""
+        """DXF with one layer per drawing layer; polygons are closed polylines.
+        Points are simplified so Blender/CAD can open the file without choking."""
         unit = 1 / self.px_per_mm if self.px_per_mm else 1.0
+        tol = max(1.5, (self.px_per_mm or 0) * 2)  # ~2mm in drawing space
+        def simplify(pts):
+            if len(pts) < 4:
+                return pts
+            # Douglas-Peucker (iterative)
+            keep = [False] * len(pts); keep[0] = keep[-1] = True
+            stack = [(0, len(pts) - 1)]
+            import math
+            while stack:
+                a, b = stack.pop()
+                if b <= a + 1:
+                    continue
+                ax, ay = pts[a]; bx, by = pts[b]
+                dx, dy = bx - ax, by - ay
+                norm = math.hypot(dx, dy) or 1.0
+                far, far_d = -1, tol
+                for i in range(a + 1, b):
+                    d = abs((pts[i][0] - ax) * dy - (pts[i][1] - ay) * dx) / norm
+                    if d > far_d:
+                        far, far_d = i, d
+                if far >= 0:
+                    keep[far] = True
+                    stack.append((a, far)); stack.append((far, b))
+            return [p for p, k in zip(pts, keep) if k]
         lines: list[str] = []
         def add(code: int, value: Any) -> None:
             lines.extend([str(code), str(value)])
@@ -359,6 +384,12 @@ class ConversionResult:
             for polygon in layer.paths:
                 if len(polygon) < 3:
                     continue
+                polygon = simplify(polygon)
+                if len(polygon) < 3:
+                    continue
+                xs = [q[0] for q in polygon]; ys = [q[1] for q in polygon]
+                if (max(xs) - min(xs)) * (max(ys) - min(ys)) < 9:
+                    continue  # drop specks smaller than ~3x3px
                 add(0, "POLYLINE"); add(8, layer.name); add(66, 1); add(70, 1 if layer.kind != "stroke" or len(polygon) > 2 else 0)
                 for x, y in polygon:
                     add(0, "VERTEX"); add(8, layer.name); add(10, f"{x * unit:.2f}"); add(20, f"{(self.height - y) * unit:.2f}"); add(30, 0)

@@ -212,6 +212,18 @@ def api_layers(job_id: str):
 
 
 
+
+@app.get("/api/jobs/<job_id>/frames-preview")
+def frames_preview(job_id: str):
+    job = JOBS.get(job_id)
+    if not job or job.get("status") != "done":
+        return jsonify(error="変換結果が見つかりません。再変換してください。"), 404
+    result: ConversionResult = job["result"]
+    frames = [l for l in result.labels if l.get("frame")]
+    if not frames:
+        return jsonify(error="枠がありません。左の「枠」で囲んでください。"), 400
+    return jsonify(frames=[{"name": str(l.get("text") or f"枠{i+1}"), "svg": result.cropped(l["frame"]).svg()} for i, l in enumerate(frames)])
+
 @app.get("/api/jobs/<job_id>/frames.zip")
 def download_frames(job_id: str):
     job = JOBS.get(job_id)
