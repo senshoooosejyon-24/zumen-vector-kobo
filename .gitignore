@@ -10,3 +10,4 @@ demo_external/
 .wrangler/
 node_modules/
 *.log
+.job_*.pkl

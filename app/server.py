@@ -4,6 +4,7 @@ import io
 import socket
 import json
 import threading
+import pickle
 import uuid
 import webbrowser
 import zipfile
@@ -14,10 +15,24 @@ from flask import Flask, Response, jsonify, request, send_from_directory
 from engine import ConversionResult, convert, data_url
 
 BASE = Path(__file__).resolve().parent
-APP_VERSION = "1.4.0"
+APP_VERSION = "1.5.0"
 app = Flask(__name__, static_folder=str(BASE / "static"), static_url_path="/static")
 app.config["MAX_CONTENT_LENGTH"] = 300 * 1024 * 1024
 JOBS: dict[str, dict] = {}
+
+def _get_job(job_id):
+    job = JOBS.get(job_id)
+    if job:
+        return job
+    try:
+        f = BASE.parent / f".job_{job_id}.pkl"
+        if f.is_file():
+            job = pickle.loads(f.read_bytes())
+            JOBS[job_id] = job
+            return job
+    except Exception:
+        pass
+    return None
 
 
 def _settings(form) -> dict:
@@ -144,6 +159,10 @@ def api_convert():
         try:
             result = convert(original_data, instruction_data, labels=labels, exclusions=exclusions, **settings)
             JOBS[job_id] = {"result": result, "name": Path(original.filename).stem, "status": "done"}
+            try:
+                (BASE.parent / f".job_{job_id}.pkl").write_bytes(pickle.dumps(JOBS[job_id]))
+            except Exception:
+                pass
         except Exception as exc:
             import traceback; traceback.print_exc()
             JOBS[job_id] = {"name": Path(original.filename).stem, "status": "error", "error": str(exc)}
@@ -153,7 +172,7 @@ def api_convert():
 
 @app.get("/api/jobs/<job_id>/status")
 def api_status(job_id: str):
-    job = JOBS.get(job_id)
+    job = _get_job(job_id)
     if not job:
         return jsonify(error="変換結果が見つかりません。再変換してください。"), 404
     if job.get("status") == "running":
@@ -201,7 +220,7 @@ def api_batch():
 
 @app.post("/api/jobs/<job_id>/labels")
 def api_labels(job_id: str):
-    job = JOBS.get(job_id)
+    job = _get_job(job_id)
     if not job or job.get("status") != "done":
         return jsonify(error="変換がまだ終わっていません。終わってから操作してください。"), 409
     data = request.get_json(silent=True, force=True) or {}
@@ -216,7 +235,7 @@ def api_labels(job_id: str):
 
 @app.post("/api/jobs/<job_id>/layers")
 def api_layers(job_id: str):
-    job = JOBS.get(job_id)
+    job = _get_job(job_id)
     if not job or job.get("status") != "done":
         return jsonify(error="変換がまだ終わっていません。終わってから操作してください。"), 409
     updates = request.get_json(silent=True, force=True) or []
@@ -237,7 +256,7 @@ def api_layers(job_id: str):
 
 @app.get("/api/jobs/<job_id>/frames-preview")
 def frames_preview(job_id: str):
-    job = JOBS.get(job_id)
+    job = _get_job(job_id)
     if not job or job.get("status") != "done":
         return jsonify(error="変換結果が見つかりません。再変換してください。"), 404
     result: ConversionResult = job["result"]
@@ -248,7 +267,7 @@ def frames_preview(job_id: str):
 
 @app.get("/api/jobs/<job_id>/frames.zip")
 def download_frames(job_id: str):
-    job = JOBS.get(job_id)
+    job = _get_job(job_id)
     if not job or job.get("status") != "done":
         return jsonify(error="変換がまだ終わっていません。終わってから書き出してください。"), 409
     result: ConversionResult = job["result"]
@@ -274,7 +293,7 @@ def download_frames(job_id: str):
 
 @app.get("/api/jobs/<job_id>/download.<fmt>")
 def download(job_id: str, fmt: str):
-    job = JOBS.get(job_id)
+    job = _get_job(job_id)
     if not job or job.get("status") != "done":
         return jsonify(error="変換がまだ終わっていません。終わってから書き出してください。"), 409
     result: ConversionResult = job["result"]
