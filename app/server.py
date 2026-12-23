@@ -109,20 +109,38 @@ def api_convert():
     try:
         labels = json.loads(request.form.get("labels") or "[]")
         exclusions = json.loads(request.form.get("exclusions") or "[]")
-        result = convert(
-            original.read(),
-            instruction.read() if instruction and instruction.filename else None,
-            labels=labels,
-            exclusions=exclusions,
-            **_settings(request.form),
-        )
+        original_data = original.read()
+        instruction_data = instruction.read() if instruction and instruction.filename else None
+        settings = _settings(request.form)
     except Exception as exc:
         return jsonify(error=str(exc)), 400
     job_id = uuid.uuid4().hex
-    JOBS[job_id] = {"result": result, "name": Path(original.filename).stem}
+    JOBS[job_id] = {"name": Path(original.filename).stem, "status": "running"}
     while len(JOBS) > 5:
         JOBS.pop(next(iter(JOBS)))
-    return jsonify(_payload(job_id, result))
+    def work():
+        try:
+            result = convert(original_data, instruction_data, labels=labels, exclusions=exclusions, **settings)
+            JOBS[job_id] = {"result": result, "name": Path(original.filename).stem, "status": "done"}
+        except Exception as exc:
+            import traceback; traceback.print_exc()
+            JOBS[job_id] = {"name": Path(original.filename).stem, "status": "error", "error": str(exc)}
+    threading.Thread(target=work, daemon=True).start()
+    return jsonify(job_id=job_id, status="running"), 202
+
+
+@app.get("/api/jobs/<job_id>/status")
+def api_status(job_id: str):
+    job = JOBS.get(job_id)
+    if not job:
+        return jsonify(error="変換結果が見つかりません。再変換してください。"), 404
+    if job.get("status") == "running":
+        return jsonify(status="running")
+    if job.get("status") == "error":
+        return jsonify(status="error", error=job.get("error", "変換に失敗しました。"))
+    payload = _payload(job_id, job["result"])
+    payload["status"] = "done"
+    return jsonify(payload)
 
 
 @app.post("/api/batch")
