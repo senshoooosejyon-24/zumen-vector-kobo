@@ -347,26 +347,17 @@ class ConversionResult:
         def simplify(pts):
             if len(pts) < 4:
                 return pts
-            # Douglas-Peucker (iterative)
-            keep = [False] * len(pts); keep[0] = keep[-1] = True
-            stack = [(0, len(pts) - 1)]
-            import math
-            while stack:
-                a, b = stack.pop()
-                if b <= a + 1:
-                    continue
-                ax, ay = pts[a]; bx, by = pts[b]
-                dx, dy = bx - ax, by - ay
-                norm = math.hypot(dx, dy) or 1.0
-                far, far_d = -1, tol
-                for i in range(a + 1, b):
-                    d = abs((pts[i][0] - ax) * dy - (pts[i][1] - ay) * dx) / norm
-                    if d > far_d:
-                        far, far_d = i, d
-                if far >= 0:
-                    keep[far] = True
-                    stack.append((a, far)); stack.append((far, b))
-            return [p for p, k in zip(pts, keep) if k]
+            # Fast path with OpenCV; the pure-Python version was O(n^2) on
+            # huge contours and made DXF export take minutes.
+            try:
+                import cv2 as _cv2
+                import numpy as _np
+                arr = _np.array(pts, dtype=_np.float32).reshape(-1, 1, 2)
+                approx = _cv2.approxPolyDP(arr, tol, True)
+                out = [tuple(map(float, q[0])) for q in approx]
+                return out if len(out) >= 3 else pts
+            except Exception:
+                return pts[:: max(1, len(pts) // 2000)]
         lines: list[str] = []
         def add(code: int, value: Any) -> None:
             lines.extend([str(code), str(value)])
