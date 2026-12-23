@@ -138,7 +138,7 @@ def api_convert():
         return jsonify(error=str(exc)), 400
     job_id = uuid.uuid4().hex
     JOBS[job_id] = {"name": Path(original.filename).stem, "status": "running"}
-    while len(JOBS) > 5:
+    while len(JOBS) > 20:
         JOBS.pop(next(iter(JOBS)))
     def work():
         try:

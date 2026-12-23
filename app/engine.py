@@ -397,6 +397,15 @@ class ConversionResult:
                         x = px_
                     snapped.append([x, y])
                 polygon = [tuple(q) for q in snapped]
+                # Near-rectangles become exact rectangles (no trapezoids)
+                if 4 <= len(polygon) <= 8:
+                    xs_r=[q[0] for q in polygon]; ys_r=[q[1] for q in polygon]
+                    bw_r,bh_r=max(xs_r)-min(xs_r),max(ys_r)-min(ys_r)
+                    if bw_r>=20 and bh_r>=20:
+                        # all points near the bbox border?
+                        near=all(min(abs(x-min(xs_r)),abs(x-max(xs_r)),abs(y-min(ys_r)),abs(y-max(ys_r)))<=max(4,bw_r*0.04) for x,y in polygon)
+                        if near:
+                            polygon=[(min(xs_r),min(ys_r)),(max(xs_r),min(ys_r)),(max(xs_r),max(ys_r)),(min(xs_r),max(ys_r))]
                 # Thin filled outlines become a single center line (no double lines)
                 xs0 = [q[0] for q in polygon]; ys0 = [q[1] for q in polygon]
                 bw, bh = max(xs0) - min(xs0), max(ys0) - min(ys0)
