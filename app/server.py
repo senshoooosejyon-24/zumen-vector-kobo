@@ -193,6 +193,33 @@ def api_layers(job_id: str):
     return jsonify(ok=True, svg=job["result"].svg())
 
 
+
+@app.get("/api/jobs/<job_id>/frames.zip")
+def download_frames(job_id: str):
+    job = JOBS.get(job_id)
+    if not job:
+        return jsonify(error="変換結果が見つかりません。再変換してください。"), 404
+    result: ConversionResult = job["result"]
+    frames = [l for l in result.labels if l.get("frame")]
+    if not frames:
+        return jsonify(error="枠がありません。左の「枠」で立面・平面などを囲んでください。"), 400
+    import re as _re
+    output = io.BytesIO()
+    used = {}
+    with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED) as archive:
+        for i, label in enumerate(frames, 1):
+            name = _re.sub(r'[\\/:*?"<>|]', "_", str(label.get("text") or f"枠{i}")).strip() or f"枠{i}"
+            used[name] = used.get(name, 0) + 1
+            if used[name] > 1:
+                name = f"{name}_{used[name]}"
+            part = result.cropped(label["frame"])
+            archive.writestr(f"{name}.svg", part.svg())
+            archive.writestr(f"{name}.pdf", part.pdf_bytes())
+            archive.writestr(f"{name}.dxf", part.dxf_bytes())
+    output.seek(0)
+    return Response(output.read(), mimetype="application/zip",
+        headers={"Content-Disposition": 'attachment; filename="frames.zip"'})
+
 @app.get("/api/jobs/<job_id>/download.<fmt>")
 def download(job_id: str, fmt: str):
     job = JOBS.get(job_id)

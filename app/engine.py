@@ -160,6 +160,61 @@ class ConversionResult:
         parts.append("</svg>")
         return "\n".join(parts)
 
+
+    def cropped(self, frame):
+        """Return a new result containing only the framed area, origin at frame corner."""
+        import copy
+        fx, fy, fw, fh = [float(v) for v in frame]
+        x2, y2 = fx + fw, fy + fh
+        def clip(poly):
+            # Sutherland-Hodgman against frame rect
+            def edge(points, inside, intersect):
+                out=[]
+                if not points: return out
+                prev=points[-1]; pin=inside(prev)
+                for cur in points:
+                    cin=inside(cur)
+                    if cin:
+                        if not pin: out.append(intersect(prev,cur))
+                        out.append(cur)
+                    elif pin:
+                        out.append(intersect(prev,cur))
+                    prev, pin = cur, cin
+                return out
+            pts=[(float(x),float(y)) for x,y in poly]
+            pts=edge(pts, lambda q:q[0]>=fx, lambda a,b:(fx, a[1]+(b[1]-a[1])*(fx-a[0])/(b[0]-a[0]) if b[0]!=a[0] else a[1]))
+            pts=edge(pts, lambda q:q[0]<=x2, lambda a,b:(x2, a[1]+(b[1]-a[1])*(x2-a[0])/(b[0]-a[0]) if b[0]!=a[0] else a[1]))
+            pts=edge(pts, lambda q:q[1]>=fy, lambda a,b:(a[0]+(b[0]-a[0])*(fy-a[1])/(b[1]-a[1]) if b[1]!=a[1] else a[0], fy))
+            pts=edge(pts, lambda q:q[1]<=y2, lambda a,b:(a[0]+(b[0]-a[0])*(y2-a[1])/(b[1]-a[1]) if b[1]!=a[1] else a[0], y2))
+            return [(x-fx,y-fy) for x,y in pts]
+        layers=[]
+        for layer in self.layers:
+            paths=[c for poly in layer.paths if len(c:=clip(poly))>=3]
+            nl=copy.copy(layer); nl.paths=paths; layers.append(nl)
+        def shift_labels(labels, keep_frame=False):
+            out=[]
+            for l in labels:
+                if l.get("frame") and not keep_frame: continue
+                x,y=float(l.get("x",0)),float(l.get("y",0))
+                if not (fx-200 <= x <= x2+200 and fy-300 <= y <= y2+200): continue
+                nl=dict(l); nl["x"]=x-fx; nl["y"]=y-fy
+                if nl.get("frame"):
+                    ofx,ofy,ofw,ofh=[float(v) for v in nl["frame"]]
+                    nl["frame"]=[ofx-fx,ofy-fy,ofw,ofh]
+                if nl.get("leader_to"):
+                    nl["leader_to"]=[float(nl["leader_to"][0])-fx,float(nl["leader_to"][1])-fy]
+                out.append(nl)
+            return out
+        photos=[]
+        for ph in (self.photos or ([self.photo] if self.photo else [])):
+            if ph["x"]+ph["w"]<fx or ph["x"]>x2 or ph["y"]+ph["h"]<fy or ph["y"]>y2: continue
+            np=dict(ph); np["x"]=ph["x"]-fx; np["y"]=ph["y"]-fy; photos.append(np)
+        return ConversionResult(width=max(1,int(round(fw))),height=max(1,int(round(fh))),layers=layers,
+            labels=shift_labels(self.labels,keep_frame=True),stats=dict(self.stats),
+            ocr_labels=shift_labels(self.ocr_labels),paper=self.paper,orientation=self.orientation,
+            margin_mm=self.margin_mm,ocr_visible=self.ocr_visible,photos=photos,photo_visible=self.photo_visible,
+            scale_denominator=self.scale_denominator,px_per_mm=self.px_per_mm)
+
     def pdf_bytes(self, paper: str | None = None, orientation: str | None = None, margin_mm: float | None = None) -> bytes:
         """Create an Illustrator-editable vector PDF (A3 landscape by default)."""
         from reportlab.lib.colors import HexColor, white
