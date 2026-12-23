@@ -15,7 +15,7 @@ from flask import Flask, Response, jsonify, request, send_from_directory
 from engine import ConversionResult, convert, data_url
 
 BASE = Path(__file__).resolve().parent
-APP_VERSION = "1.6.0"
+APP_VERSION = "1.7.0"
 app = Flask(__name__, static_folder=str(BASE / "static"), static_url_path="/static")
 app.config["MAX_CONTENT_LENGTH"] = 300 * 1024 * 1024
 JOBS: dict[str, dict] = {}
@@ -181,6 +181,7 @@ def api_status(job_id: str):
         return jsonify(status="error", error=job.get("error", "変換に失敗しました。"))
     payload = _payload(job_id, job["result"])
     payload["status"] = "done"
+        payload["job_id"] = job_id
     return jsonify(payload)
 
 
