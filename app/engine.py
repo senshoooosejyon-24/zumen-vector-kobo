@@ -1305,8 +1305,10 @@ def convert(
         # Keep markup near the original drawing. This rejects most inserted
         # photographs while retaining canopies and other adjacent scope areas.
         ink = cv2.bitwise_or(black, red)
-        near_drawing = cv2.dilate(ink, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (181, 181)))
-        near_markup = cv2.dilate(ink, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (401, 401)))
+        # Distance transform is far faster than huge-kernel dilation
+        _dist = cv2.distanceTransform(cv2.bitwise_not(ink), cv2.DIST_L2, 5)
+        near_drawing = np.where(_dist <= 90, 255, 0).astype(np.uint8)
+        near_markup = np.where(_dist <= 200, 255, 0).astype(np.uint8)
 
         palette = [
             ("gray", "建物グレー", "#bdbdbd" if drawing_type == "elevation" else ("#666666" if match_finished_style else "#8a8a8a"), [((0, 0, 82), (180, 48, 190))], 11, 900),
