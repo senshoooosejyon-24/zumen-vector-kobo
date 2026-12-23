@@ -9,3 +9,4 @@ demo_external/
 .env
 .wrangler/
 node_modules/
+*.log
