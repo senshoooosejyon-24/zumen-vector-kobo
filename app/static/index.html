@@ -1,0 +1,428 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>図面ベクター工房</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 600'%3E%3Crect width='600' height='600' rx='128' fill='%23102a43'/%3E%3Cpath d='M110 470V210l190-110 190 110v260' fill='none' stroke='white' stroke-width='28' stroke-linejoin='round'/%3E%3Cpath d='M80 470h440M210 470V310h120v160' fill='none' stroke='%23f5a623' stroke-width='24' stroke-linecap='round'/%3E%3Ccircle cx='300' cy='100' r='26' fill='%2338bdf8'/%3E%3C/svg%3E">
+<style>
+:root{--bg:#232323;--panel:#2c2c2c;--panel2:#353535;--ink:#f2f2f2;--muted:#b8b8b8;--line:#4a4a4a;--accent:#2680eb;--teal:#0f9b8e;--warn:#3a2d16}
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;background:var(--bg);color:var(--ink);overflow:hidden}
+header{height:52px;background:#1b1b1b;border-bottom:1px solid #111;display:flex;align-items:center;gap:14px;padding:0 14px}
+.logo{width:38px;height:38px;border-radius:9px;background:#102a43;display:grid;place-items:center;box-shadow:0 4px 14px #0008;overflow:hidden}.logo svg{width:38px;height:38px;display:block}
+header h1{font-size:15px;margin:0}header p{margin:1px 0 0;color:var(--muted);font-size:11px}
+.badge{color:#8ee6d8;border:1px solid #2f6f68;padding:5px 9px;border-radius:999px;font-size:11px;white-space:nowrap}
+.spacer{flex:1}.top-actions{display:flex;gap:7px;align-items:center}
+button{border:1px solid #555;border-radius:7px;padding:8px 11px;font-weight:650;cursor:pointer;background:#3a3a3a;color:#f2f2f2;font-size:13px}
+button:hover{background:#484848}button:disabled{opacity:.38;cursor:not-allowed}
+button.export{background:#f5a623;border-color:#f5a623;color:#1b1b1b}
+button.primary{background:var(--accent);border-color:var(--accent);color:white;width:100%;font-size:15px;padding:14px;border-radius:9px}
+main{display:grid;grid-template-columns:56px 330px minmax(0,1fr) 320px;height:calc(100vh - 52px)}
+.tools{background:#282828;border-right:1px solid #171717;padding:10px 7px;display:flex;flex-direction:column;gap:7px;align-items:stretch}
+.tools button{height:42px;padding:0;font-size:17px;background:transparent;border-color:transparent}
+.tools button:hover{background:#3d3d3d}.tools .sep{height:1px;background:#4a4a4a;margin:5px 3px}
+.tools small{font-size:9px;color:#aaa;text-align:center;line-height:1.2}
+.side{background:var(--panel);overflow:auto;padding:16px;scrollbar-gutter:stable}
+.left{border-right:1px solid #171717}.right{border-left:1px solid #171717}
+h2{font-size:13px;letter-spacing:.04em;margin:24px 0 10px;color:#fff;display:flex;align-items:center;gap:8px}
+h2:first-child{margin-top:0}h2 .num{width:21px;height:21px;border-radius:50%;background:var(--accent);display:grid;place-items:center;font-size:11px}
+.drop{display:block;width:100%;border:1.5px dashed #6b6b6b;border-radius:10px;padding:15px;background:#242424;cursor:pointer;transition:.15s}
+.drop:hover,.drop.drag{border-color:var(--accent);background:#263746}.drop strong{display:block;font-size:14px}.drop span{display:block;color:var(--muted);font-size:12px;margin-top:4px;line-height:1.5;word-break:break-all}
+input[type=file]{display:none}label{font-size:12.5px;color:#ddd}
+select,input[type=text],input[type=number]{width:100%;padding:9px 10px;border:1px solid #555;border-radius:7px;background:#1f1f1f;color:#fff;margin-top:5px;font-size:13px}
+input[type=color]{width:54px;height:38px;border:1px solid #555;border-radius:7px;background:#1f1f1f;padding:3px}
+.row{display:flex;gap:9px;align-items:end}.row>*{flex:1}.check{display:flex;gap:8px;align-items:center;margin:7px 0;padding:9px 10px;border:1px solid #454545;border-radius:8px;background:#303030;line-height:1.4}
+.check:has(input:checked){border-color:#356fae;background:#293746}.check input{width:17px;height:17px;accent-color:var(--accent)}
+details{border:1px solid #454545;border-radius:9px;padding:10px 12px;margin-top:12px;background:#2a2a2a}summary{cursor:pointer;font-weight:700;font-size:13px}
+.note{font-size:12px;line-height:1.65;color:#cfcfcf;background:#242424;border:1px solid #454545;padding:10px;border-radius:9px}
+.warn{background:var(--warn);border-color:#8a6420;color:#ffe1a8}
+#status{font-size:13px;line-height:1.6;margin-top:12px}.stats{font-size:12px;color:var(--muted);line-height:1.7;white-space:pre-wrap}
+.viewer{display:flex;flex-direction:column;min-width:0;background:#3a3a3a}
+.toolbar{height:46px;display:flex;align-items:center;gap:8px;padding:7px 12px;background:#2c2c2c;border-bottom:1px solid #171717;flex-wrap:nowrap;overflow:hidden}
+.toolbar button{padding:6px 10px}.toolbar label{display:flex;align-items:center;gap:7px;white-space:nowrap}.toolbar input[type=range]{width:120px;accent-color:var(--accent)}
+.stage{position:relative;flex:1;overflow:auto;background:#454545;background-image:radial-gradient(#5a5a5a 1px,transparent 1px);background-size:22px 22px}
+.canvasWrap{position:relative;margin:26px auto;background:white;box-shadow:0 16px 44px #0008;transform-origin:top left}
+.canvasWrap img.original{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none;opacity:0}
+.canvasWrap svg{position:relative;display:block;width:100%;height:auto}
+.empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:30px;color:#ddd}
+.empty>div{background:#2b2b2bd9;border:1px solid #555;border-radius:16px;padding:34px 42px;box-shadow:0 16px 40px #0006;line-height:1.8}
+.empty strong{font-size:18px;color:white}.selection{position:absolute;border:2px solid #e11d48;background:#e11d4822;pointer-events:none;z-index:5}
+.layers{display:grid;gap:6px}.layer{display:flex;align-items:center;gap:8px;border:1px solid #454545;border-radius:8px;padding:8px 9px;font-size:12.5px;background:#303030}
+.layer small{margin-left:auto;color:var(--muted)}.labelList{display:grid;gap:7px;margin-top:10px}
+.labelItem{display:flex;align-items:center;gap:8px;background:#303030;border:1px solid #454545;border-radius:8px;padding:8px;font-size:12.5px}.labelItem button{margin-left:auto;padding:5px 8px}
+.modeHint{font-size:12px;color:#9fd0ff;white-space:nowrap}.shortcut{font-size:11px;color:#999;line-height:1.8}
+.restore{display:block;text-align:center;padding:8px;border:1px solid #555;border-radius:7px;background:#3a3a3a;cursor:pointer;font-weight:650}
+@media(max-width:1250px){main{grid-template-columns:52px 300px minmax(0,1fr) 285px}}
+@media(max-width:980px){body{overflow:auto}main{grid-template-columns:52px 1fr;height:auto}.right{grid-column:2}.viewer{min-height:620px}.side{overflow:visible}}
+.brandHome{cursor:pointer;border-radius:10px;padding:4px 8px;margin:-4px -8px}.brandHome:hover{background:#333}.brandHome:focus{outline:2px solid #f5a623;outline-offset:2px}.loginOverlay{position:fixed;inset:0;background:radial-gradient(circle at 30% 20%,#3b4a5a,#171717 62%);z-index:100;display:grid;place-items:center;padding:24px}.loginCard{width:min(920px,96vw);background:#242424;border:1px solid #555;border-radius:22px;padding:34px;box-shadow:0 30px 90px #000a}.loginCard h1{margin:0 0 8px;font-size:34px}.loginCard p{color:#cfcfcf;line-height:1.7}.planGrid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:24px 0}.planCard{border:1px solid #555;border-radius:18px;padding:24px;background:#2d2d2d;text-align:left;width:100%}.planCard strong{font-size:22px;display:block;margin-bottom:10px}.planCard span{color:#d7d7d7;line-height:1.7;font-size:14px}.planCard.locked{opacity:.55}.planPrice{font-size:20px;color:#f5a623;font-weight:800;margin:14px 0}.licenseRow{display:flex;gap:10px}.licenseRow input{flex:1}.modeBadge{border:1px solid #555;border-radius:999px;padding:6px 10px;font-size:12px;color:#ffe1a8;white-space:nowrap}.lockedBox{opacity:.55;pointer-events:none;filter:grayscale(.4)}@media(max-width:760px){.planGrid{grid-template-columns:1fr}.loginCard{padding:22px}}
+</style>
+</head>
+<body>
+<header>
+ <div class="logo brandHome" id="logoHome" title="トップページに戻る" role="button" tabindex="0" aria-label="トップページに戻る"><svg viewBox="0 0 600 600" aria-hidden="true"><rect width="600" height="600" rx="128" fill="#102a43"/><path d="M110 470V210l190-110 190 110v260" fill="none" stroke="#fff" stroke-width="28" stroke-linejoin="round"/><path d="M80 470h440M210 470V310h120v160" fill="none" stroke="#f5a623" stroke-width="24" stroke-linecap="round"/><circle cx="300" cy="100" r="26" fill="#38bdf8"/></svg></div>
+ <div class="brandHome" id="brandHome" title="トップページに戻る" role="button" tabindex="0" aria-label="トップページに戻る"><h1>図面ベクター工房</h1><p>Illustratorでそのまま編集できるレイヤー構成で書き出し</p></div>
+ <span class="badge">ローカル処理・外部送信なし</span><span class="modeBadge" id="modeBadge">モード未選択</span><button id="goTop" title="トップページに戻る">⌂ トップへ</button><button id="switchMode">モード切替</button>
+ <div class="spacer"></div>
+ <div class="top-actions">
+  <button id="undo" title="取り消し (⌘Z)">↩ 取り消し</button><button id="redo" title="やり直し (⌘⇧Z)">↪ やり直し</button><button id="helpBtn" title="使い方・ショートカット">？ 使い方</button>
+  <button id="saveProject">プロジェクト保存</button>
+  <label class="restore">プロジェクトを開く<input id="loadProject" type="file" accept="application/json"></label>
+  <button class="export" id="downloadSvg" disabled>SVG</button><button class="export" id="downloadCsv" disabled>一覧CSV</button><button class="export" id="measureBtn">寸法を測る</button>
+  <button class="export" id="downloadPdf" disabled>PDF</button>
+  <button class="export" id="downloadDxf" disabled>DXF</button>
+ </div>
+</header>
+<main>
+<nav class="tools" aria-label="ツール">
+ <button id="fit" title="全体表示 (0)">⛶</button><small>全体</small>
+ <button id="zoomIn" title="拡大 (+)">＋</button><small>拡大</small>
+ <button id="zoomOut" title="縮小 (-)">－</button><small>縮小</small>
+ <div class="sep"></div>
+ <button id="labelMode" title="文字ラベルを配置 (T)">T</button><small>文字</small>
+ <button id="excludeMode" title="不要部分を除外 (E)">▭</button><small>除外</small>
+ <button id="frameMode" title="枠で囲む (F)">⬜</button><small>枠</small>
+</nav>
+
+<section class="side left">
+ <h2><span class="num">1</span>図面を選ぶ</h2>
+ <label class="drop" id="originalDrop"><strong>原本図面</strong><span id="originalName">JPG / PNG / PDF をクリックまたはドラッグ。完成図1枚だけでも自動変換できます</span><input id="original" type="file" accept="image/*,.pdf"></label>
+ <button id="clearOriginal" style="width:100%;margin-top:8px">原本図面を削除</button>
+ <div style="height:10px"></div>
+ <label class="drop" id="instructionDrop"><strong>指示図・完成見本（おすすめ）</strong><span id="instructionName">色分けした指示図や完成見本を入れると、色・写真・大きなラベルまで自動。回転や位置ずれも自動で合わせます</span><input id="instruction" type="file" accept="image/*,.pdf"></label>
+
+ <button id="clearInstruction" style="width:100%;margin-top:8px">指示図・完成見本を削除</button>
+ <label>デモ図面で試す<select id="demoSelect"><option value="">選択してください</option><option>01_戸建住宅_平面図.png</option><option>02_マンション_基準階平面図.png</option><option>03_パチンコ店_平面図.png</option><option>04_病院_1階平面図.png</option><option>05_水道工事_平面図.png</option><option>06_下水道_縦断図.png</option><option>07_病院_指示図_色分け.png</option></select></label>
+ <button id="loadDemo" style="width:100%">デモ図面を原本に入れる</button>
+ <h2><span class="num">2</span>変換する</h2>
+ <label>図面種別<select id="drawingType"><option value="auto">自動</option><option value="plan">平面図</option><option value="elevation">立面図</option><option value="site">配置平面図</option><option value="roof">屋上平面図</option></select></label>
+ <label class="check"><input id="matchFinished" type="checkbox" checked> 完成図を自動作成する（指示図があれば色・写真・ラベルも自動）</label>
+ <label class="check"><input id="simplifyPlan" type="checkbox" checked> 赤線を直交化し、部屋・ドアを四角形で簡略化</label>
+  <label class="check"><input id="useAutoLabels" type="checkbox" checked> 指示図の大きなラベルを自動で入れる（文字が被る場合は外す）</label>
+ <button class="primary" id="convert">ベクター化する</button>
+ <p class="note warn"><strong>提出前の最終確認</strong><br>提出前に、Illustratorで寸法文字とラベルだけ最終確認してください。JPEG原本の細かい文字には読み取り誤差が残る場合があります。</p>
+ <div id="status"></div><div class="stats" id="stats"></div>
+
+ <details>
+  <summary>細かい変換設定</summary>
+  <div style="height:10px"></div>
+  <label>細かさ<select id="detail"><option value="standard">標準</option><option value="fine" selected>細かい文字まで精密（推奨）</option><option value="simple">線を整理して軽く</option></select></label>
+  <label class="check"><input id="includeGray" type="checkbox" checked> 建物グレーの塗りを作る</label>
+  <label class="check"><input id="useOcr" type="checkbox" checked> 日本語OCRで編集可能文字を作る</label>
+  <label class="check"><input id="ocrVisible" type="checkbox" checked> OCR文字を最初から表示する（文字を読みやすくする）</label>
+  <label class="check"><input id="replaceOcr" type="checkbox" checked> 元の文字輪郭をOCR文字に置き換える（推奨）</label>
+  <label class="check"><input id="snapDimensions" type="checkbox" checked> 壁・部屋・ドアを50mm寸法グリッドへ吸着</label>
+ </details>
+
+ <details>
+  <summary>寸法・用紙設定</summary>
+  <div style="height:10px"></div>
+  <div class="row"><label>通り芯間隔mm<input id="dimensionMm" type="number" placeholder="例：5600"></label><label>通り芯全長mm<input id="totalDimensionMm" type="number" placeholder="例：106400"></label></div>
+  <div class="row"><label>縮尺 1：<input id="scaleDenominator" type="number" placeholder="例：150"></label><label>余白mm<input id="margin" type="number" value="10" min="0" max="50"></label></div>
+  <div class="row"><label>用紙<select id="paper"><option>A4</option><option selected>A3</option><option>A2</option><option>A1</option><option>A0</option></select></label><label>向き<select id="orientation"><option value="landscape">横</option><option value="portrait">縦</option></select></label></div>
+ </details>
+
+ <details>
+  <summary>一括変換</summary>
+  <div style="height:10px"></div>
+  <label class="drop"><strong>原本図面を複数選択</strong><span id="batchOriginalName">SVG / PDF / DXFをまとめてZIP化</span><input id="batchOriginals" type="file" multiple accept="image/*,.pdf"></label>
+  <div style="height:8px"></div>
+  <label class="drop"><strong>指示図を複数選択（任意）</strong><span id="batchInstructionName">原本と同じ順番で対応付け</span><input id="batchInstructions" type="file" multiple accept="image/*,.pdf"></label>
+  <div style="height:10px"></div>
+  <button id="batchConvert" style="width:100%">一括変換してZIPを保存</button>
+ </details>
+ <details open id="constructionPanel">
+  <summary>施工管理モード専用</summary>
+  <div style="height:10px"></div>
+  <label>工種テンプレート<select id="constructionType"><option value="water">水道工事</option><option value="sewer">下水道工事</option><option value="road">道路・舗装工事</option><option value="civil">土木・造成工事</option></select></label>
+  <label>工事名<input id="constructionProject" type="text" placeholder="例：○○地区配水管布設替工事"></label>
+  <div class="row"><label>管径・規格<input id="pipeSpec" type="text" placeholder="例：φ200 DIP-GX"></label><label>延長m<input id="pipeLength" type="number" placeholder="例：120"></label></div>
+  <p class="note">下のボタンを押すと、図面中央に編集可能なラベルを追加します。位置は文字ツールで調整してください。</p>
+  <div class="row"><button class="constructionLabel">新設管</button><button class="constructionLabel">既設管</button></div>
+  <div class="row"><button class="constructionLabel">掘削範囲</button><button class="constructionLabel">舗装復旧</button></div>
+  <div class="row"><button class="constructionLabel">交通規制</button><button class="constructionLabel">仮設・保安施設</button></div>
+  <div class="row"><button class="constructionLabel">写真撮影位置</button><button class="constructionLabel">出来形確認</button></div>
+  <p class="note">スタンプ（押すと図面中央付近に追加。SVG／PDF／DXFにも記号と文字で入ります）</p>
+  <div class="row"><button class="constructionStamp" data-stamp="valve" data-color="#dc2626">仕切弁</button><button class="constructionStamp" data-stamp="hydrant" data-color="#dc2626">消火栓</button></div>
+  <div class="row"><button class="constructionStamp" data-stamp="air" data-color="#2563eb">空気弁</button><button class="constructionStamp" data-stamp="manhole" data-color="#111827">マンホール</button></div>
+  <div class="row"><button class="constructionStamp" data-stamp="excavation" data-color="#b45309">掘削断面</button><button class="constructionStamp" data-stamp="traffic" data-color="#ea580c">交通規制</button></div>
+  <div class="row"><button class="constructionStamp" data-stamp="photo" data-color="#7c3aed">写真位置</button><button class="constructionStamp" data-stamp="check" data-color="#15803d">出来形確認</button></div>
+  <h2>施工スタンプ</h2>
+  <p class="note">押すと図面中央にスタンプ文字を追加します。数量CSVにも数えます。</p>
+  <div class="row"><button class="stampBtn" data-stamp="⊕ 仕切弁">仕切弁</button><button class="stampBtn" data-stamp="⊘ バタフライ弁">バタフライ弁</button></div>
+  <div class="row"><button class="stampBtn" data-stamp="◎ 消火栓">消火栓</button><button class="stampBtn" data-stamp="○ 空気弁">空気弁</button></div>
+  <div class="row"><button class="stampBtn" data-stamp="◉ マンホール">マンホール</button><button class="stampBtn" data-stamp="□ 桝">桝</button></div>
+  <div class="row"><button class="stampBtn" data-stamp="▲ コーン">コーン</button><button class="stampBtn" data-stamp="▭ 工事看板">工事看板</button></div>
+  <div class="row"><button class="stampBtn" data-stamp="📷 写真位置→">写真位置</button><button class="stampBtn" data-stamp="☁ 変更箇所">変更箇所</button></div>
+  <div class="row"><button class="stampBtn" data-stamp="北 ↑">北矢印</button><button class="stampBtn" data-stamp="A-A′ 断面">断面記号</button></div>
+  <h2>掘削断面ジェネレータ</h2>
+  <div class="row"><label>管径mm<input id="sectionDiameter" type="number" value="200"></label><label>土被りmm<input id="sectionCover" type="number" value="1200"></label></div>
+  <div class="row"><label>掘削幅mm<input id="sectionWidth" type="number" value="800"></label><label>舗装厚mm<input id="sectionPavement" type="number" value="100"></label></div>
+  <label class="check"><input id="sectionShoring" type="checkbox"> 土留あり</label>
+  <button id="makeSection" style="width:100%">掘削断面図SVGを作る</button>
+  <h2>縦断・勾配チェック</h2>
+  <div class="row"><label>上流管底高m<input id="upstreamInvert" type="number" step="0.001" placeholder="例：10.500"></label><label>下流管底高m<input id="downstreamInvert" type="number" step="0.001" placeholder="例：10.300"></label></div>
+  <div class="row"><label>距離m<input id="pipeDistance" type="number" step="0.1" placeholder="例：50"></label><label>地盤高m<input id="groundLevel" type="number" step="0.001" placeholder="例：12.000"></label></div>
+  <button id="checkGradient" style="width:100%">勾配・土被りをチェック</button>
+  <div id="gradientResult" class="note">勾配と土被りの確認結果がここに出ます。確定計算ではなく確認支援です。</div>
+  <button id="makeLegend" style="width:100%;margin-top:8px">凡例SVGを作る</button>
+  <button id="constructionCsv" style="width:100%;margin-top:8px">施工管理チェックCSVを作る</button>
+  <p class="note warn">管径・勾配・土被り・座標・高さは、CAD・測量データ・現地確認で最終確認してください。</p>
+ </details>
+ <details open>
+  <summary>プロジェクト・プリセット</summary>
+  <div style="height:10px"></div>
+  <label>プリセット<select id="preset"><option value="">なし</option><option value="hospital">病院</option><option value="school">学校</option><option value="office">事務所</option><option value="water">水道工事</option><option value="sewer">下水道工事</option><option value="road">道路工事</option></select></label>
+  <label>レイヤー名の接頭辞<input id="layerPrefix" type="text" placeholder="例：病院_"></label>
+  <label>レイヤー命名<select id="layerNaming"><option value="simple">分かりやすい名前</option><option value="cad">CAD製図基準風（C-STR-…）</option><option value="construction">施工管理用（新設／既設／撤去／仮設）</option></select></label>
+  <label>変換履歴<select id="historySelect"><option value="">履歴から復元</option></select></label>
+  <label class="drop"><strong>DXF下絵を重ねる</strong><span>既存DXFをプレビューに重ねて確認</span><input id="dxfUnderlay" type="file" accept=".dxf"></label>
+  <button id="diffBtn" style="width:100%;margin-top:8px">原本との差分表示</button>
+ </details>
+ <details open>
+  <summary>図面枠・表題欄・通り芯</summary>
+  <div style="height:10px"></div>
+  <label>工事名<input id="titleProject" type="text" placeholder="例：病院改修工事"></label>
+  <label>図面名<input id="titleDrawing" type="text" placeholder="例：1階平面図"></label>
+  <div class="row"><label>縮尺<input id="titleScale" type="text" placeholder="1:150"></label><label>日付<input id="titleDate" type="text" placeholder="2026-12-23"></label></div>
+  <button id="makeTitleBlock" style="width:100%">図面枠・表題欄SVGを作る</button>
+  <div class="row" style="margin-top:8px"><label>通り芯間隔mm<input id="gridSpacing" type="number" value="5600"></label><label>本数<input id="gridCount" type="number" value="20"></label></div>
+  <button id="makeGrid" style="width:100%">通り芯SVGを作る</button>
+ </details>
+ <details open>
+  <summary>提出前チェックリスト</summary>
+  <label class="check"><input type="checkbox" class="precheck"> 寸法文字を確認した</label>
+  <label class="check"><input type="checkbox" class="precheck"> 大きなラベルを確認した</label>
+  <label class="check"><input type="checkbox" class="precheck"> 写真の位置を確認した</label>
+  <label class="check"><input type="checkbox" class="precheck"> 色分け範囲を確認した</label>
+  <label class="check"><input type="checkbox" class="precheck"> Illustratorでレイヤーを確認した</label>
+  <label class="check"><input type="checkbox" class="precheck"> 縮尺・寸法校正を確認した</label>
+  <label class="check"><input type="checkbox" class="precheck"> 通り芯・方位を確認した</label>
+  <label class="check"><input type="checkbox" class="precheck"> 表題欄・図面枠を確認した</label>
+  <label class="check"><input type="checkbox" class="precheck"> 下絵・写真が提出物に混ざっていない</label>
+  <label class="check"><input type="checkbox" class="precheck"> DXFがmm単位で開けることを確認した</label>
+  <label class="check"><input type="checkbox" class="precheck"> 施工管理：新設・既設・撤去の色分けを確認した</label>
+  <label class="check"><input type="checkbox" class="precheck"> 施工管理：掘削・交通規制・仮設範囲を確認した</label>
+  <label class="check"><input type="checkbox" class="precheck"> 施工管理：管径・勾配・土被りを別資料で確認した</label>
+  <div id="checkStatus" class="note">未確認の項目があります。</div>
+ </details>
+ <p class="shortcut">ショートカット：⌘Z 取り消し／0 全体表示／+ 拡大／- 縮小／T 文字／E 除外</p>
+</section>
+
+<section class="viewer">
+ <div class="toolbar">
+  <strong>プレビュー</strong><span id="zoomLabel">100%</span>
+  <span class="spacer"></span><span class="modeHint" id="modeHint"></span>
+  <button id="rotateLeft">左回転</button><button id="rotateRight">右回転</button><span id="rotateLabel">0°</span><label>元図を重ねる <input id="overlay" type="range" min="0" max="100" value="0"></label>
+ </div>
+ <div class="stage" id="stage">
+  <div class="empty" id="empty"><div><strong>原本図面を選んで「ベクター化する」を押してください</strong><br>変換後は右のレイヤーパネルで表示・色を確認し、上のSVGボタンからIllustratorへ渡せます。</div></div>
+  <div class="canvasWrap" id="canvasWrap" style="display:none"><img class="original" id="originalPreview" alt=""><div id="svgHost"></div><div class="selection" id="selection" style="display:none"></div></div>
+ </div>
+</section>
+
+<aside class="side right">
+ <h2>レイヤー</h2>
+ <div class="row" style="margin-bottom:8px"><button id="showAllLayers">全表示</button><button id="hideAllLayers">全非表示</button></div><div class="layers" id="layers"><div class="note">変換後に、Illustratorへ渡すレイヤーがここに表示されます。目の表示・非表示と色をその場で変えられます。</div></div>
+
+ <h2>文字・ラベル</h2>
+ <label>追加する文字<input id="labelText" type="text" placeholder="例：2階建て、カベA、庇"></label>
+ <div class="row"><label>大きさ<input id="labelSize" type="number" value="90" min="12" max="500"></label><label>色<input id="labelColor" type="color" value="#111827"></label></div>
+ <p class="note">左端の「T」を押して、プレビュー上の置きたい場所をクリックしてください。</p>
+ <div class="labelList" id="labelList"></div>
+
+ <h2>OCR文字の確認・修正</h2>
+ <label>読み取った文字を探す<input id="ocrSearch" type="text" placeholder="例：5600、会議室"></label>
+ <div class="labelList" id="ocrList"><div class="note">変換後に読み取った文字をここで修正できます。</div></div>
+
+ <h2>不要部分を除外</h2>
+ <p class="note">左端の「▭」を押して、写真など不要な部分をドラッグで囲んでください。囲んだらもう一度「ベクター化する」を押します。</p>
+ <button id="clearExclusions" style="width:100%">除外範囲をすべて解除</button>
+
+ <h2>チャットで編集</h2>
+ <div id="chatLog" class="labelList" style="max-height:180px;overflow:auto"><div class="note">例：「建物グレーを濃く」「写真を非表示」「ラベルに6階建てを追加」「文字を大きく」</div></div>
+ <label>指示<input id="chatInput" type="text" placeholder="ここをもう少しこうして、と入力"></label>
+ <button id="chatSend" style="width:100%">チャットで編集する</button>
+ <div class="row" style="margin-top:8px"><button class="chatExample">建物グレーを濃く</button><button class="chatExample">写真を非表示</button></div>
+ <div class="row"><button class="chatExample">文字を大きく</button><button class="chatExample">差分表示</button></div>
+ <h2>3D確認・AIモデル</h2>
+ <p class="note">必要なときだけ開く軽い確認機能です。普段の図面変換には影響しません。</p>
+ <div class="row"><button id="show3d">3Dで確認</button><button id="downloadIfc">IFC書き出し</button></div>
+ <canvas id="modelCanvas" width="520" height="340" style="width:100%;background:#1f1f1f;border:1px solid var(--line);border-radius:10px;display:none"></canvas>
+ <label>AIモデル生成（文章で指定）<input id="aiModelText" type="text" placeholder="例：6階建て 幅106400 奥行36400"></label>
+ <button id="aiModelBtn" style="width:100%">文章から簡易モデルを作る</button>
+ <div class="row" style="margin-top:8px"><button id="makeElevation">簡易立面図を作る</button><button id="makeSite">簡易配置図を作る</button></div>
+ <p class="note">平面図の建物範囲から、確認用の簡易立面図・簡易配置図をSVGで書き出します。提出用の正確な図面ではありません。</p>
+ <p class="note">IFCはRevitなどBIMソフトへ渡すための形式です。簡易モデルは形の確認用で、構造計算用ではありません。</p>
+ <h2>Illustratorへの渡し方</h2>
+ <p class="note">上の <strong>SVG</strong> がレイヤー確認に一番便利です。PDFは用紙に配置した編集可能ベクター、DXFは実寸mm座標で書き出します。</p>
+</aside>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let jobId=null,imgW=0,imgH=0,lastStats=null,measurePoints=[],zoom=1,mode=null,labels=[],ocrLabels=[],exclusions=[],dragStart=null,originalUrl=null,history=[],redoHistory=[];
+function pushHistory(){history.push(JSON.stringify({labels,ocrLabels,exclusions}));if(history.length>50)history.shift();redoHistory=[];}
+function bindDrop(dropId,inputId,nameId){const drop=$(dropId),input=$(inputId);input.addEventListener('change',()=>{const f=input.files[0];$(nameId).textContent=f?f.name:'未選択';if(inputId==='original'&&f&&f.type.startsWith('image/')){if(originalUrl)URL.revokeObjectURL(originalUrl);originalUrl=URL.createObjectURL(f);$('originalPreview').src=originalUrl;}});['dragenter','dragover'].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.add('drag')}));['dragleave','drop'].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.remove('drag')}));drop.addEventListener('drop',ev=>{const files=ev.dataTransfer.files;if(files.length){const dt=new DataTransfer();dt.items.add(files[0]);input.files=dt.files;input.dispatchEvent(new Event('change'));if(inputId==='original'&&files.length>1){const dt2=new DataTransfer();dt2.items.add(files[1]);$('instruction').files=dt2.files;$('instruction').dispatchEvent(new Event('change'));}}});}
+bindDrop('originalDrop','original','originalName');bindDrop('instructionDrop','instruction','instructionName');
+function setZoom(z){zoom=Math.max(.08,Math.min(4,z));$('zoomLabel').textContent=Math.round(zoom*100)+'%';if(imgW){$('canvasWrap').style.width=(imgW*zoom)+'px';}}
+$('zoomIn').onclick=()=>setZoom(zoom*1.25);$('zoomOut').onclick=()=>setZoom(zoom/1.25);
+$('fit').onclick=()=>{if(!imgW)return;setZoom(Math.min(($('stage').clientWidth-48)/imgW,($('stage').clientHeight-48)/imgH));};
+$('overlay').oninput=e=>{$('originalPreview').style.opacity=e.target.value/100;};
+function renderLayers(layers){$('layers').innerHTML=layers.map(l=>`<div class="layer"><input type="checkbox" ${l.visible===false?'':'checked'} data-layer="${l.id}"><input type="color" value="${l.color}" data-color="${l.id}" style="width:34px;height:28px;padding:1px"><input type="text" value="${l.name}" data-name="${l.id}" style="flex:1;min-width:90px"><small>${l.paths}${l.id==='photo'?'枚':'パス'}</small><button data-solo="${l.id}" title="このレイヤーだけ表示">単独</button></div>`).join('')||'<div class="note">レイヤーがありません。</div>';const sync=async()=>{currentLayers=currentLayers.map(l=>({...l,visible:document.querySelector(`[data-layer="${l.id}"]`).checked,color:document.querySelector(`[data-color="${l.id}"]`).value,name:document.querySelector(`[data-name="${l.id}"]`)?.value||l.name}));currentLayers.forEach(l=>{const g=document.querySelector('#svgHost #'+CSS.escape(l.id));if(g)g.style.display=l.visible?'':'none';});if(jobId){const r=await fetch(`/api/jobs/${jobId}/layers`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(currentLayers)});const d=await r.json();if(d.svg)$('svgHost').innerHTML=d.svg;}};document.querySelectorAll('[data-layer],[data-color],[data-name]').forEach(el=>el.onchange=sync);}
+function renderLabels(){$('labelList').innerHTML=labels.map((l,i)=>`<div class="labelItem"><span style="color:${l.color}">●</span>${l.text}<button data-dup="${i}">複製</button><button data-del="${i}">削除</button></div>`).join('');document.querySelectorAll('[data-dup]').forEach(b=>b.onclick=async()=>{pushHistory();const src=labels[+b.dataset.dup];labels.push({...src,x:src.x+120,y:src.y+80});renderLabels();await syncLabels();});document.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{pushHistory();labels.splice(+b.dataset.del,1);renderLabels();await syncLabels();});}
+async function syncLabels(){if(!jobId)return;const r=await fetch(`/api/jobs/${jobId}/labels`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({labels,ocr_labels:ocrLabels})});const d=await r.json();if(d.svg){$('svgHost').innerHTML=d.svg;renderLayers(currentLayers);}}
+function renderOcr(){const box=$('ocrList');if(!ocrLabels.length){box.innerHTML='<div class="note">OCR文字はありません。</div>';return;}const q=($('ocrSearch')?.value||'').trim();box.innerHTML=ocrLabels.map((l,i)=>({l,i})).filter(({l})=>!q||l.text.includes(q)).sort((a,b)=>(a.l.confidence||0)-(b.l.confidence||0)).map(({l,i})=>`<div class="labelItem"><input type="text" value="${l.text.replaceAll('"','&quot;')}" data-ocr="${i}" style="margin:0;padding:7px"><small>${Math.round((l.confidence||0)*100)}%</small><button data-ocr-del="${i}">削除</button></div>`).join('');document.querySelectorAll('[data-ocr]').forEach(inp=>inp.onchange=async()=>{pushHistory();ocrLabels[+inp.dataset.ocr].text=inp.value;await syncLabels();});document.querySelectorAll('[data-ocr-del]').forEach(b=>b.onclick=async()=>{pushHistory();ocrLabels.splice(+b.dataset.ocrDel,1);renderOcr();await syncLabels();});}
+let currentLayers=[];
+$('convert').onclick=async()=>{const original=$('original').files[0];if(!original){alert('原本図面を選択してください。');return;}const fd=new FormData();fd.append('original',original);const ins=$('instruction').files[0];if(ins)fd.append('instruction',ins);fd.append('drawing_type',$('drawingType').value);fd.append('detail',$('detail').value);fd.append('include_gray',$('includeGray').checked?'true':'false');fd.append('match_finished_style',$('matchFinished').checked?'true':'false');fd.append('include_photo',$('matchFinished').checked?'true':'false');fd.append('simplify_plan',$('simplifyPlan').checked?'true':'false');fd.append('match_finished_style',$('matchFinished').checked?'true':'false');fd.append('include_photo',$('matchFinished').checked?'true':'false');fd.append('simplify_plan',$('simplifyPlan').checked?'true':'false');fd.append('use_ocr',$('useOcr').checked?'true':'false');fd.append('ocr_visible',$('ocrVisible').checked?'true':'false');fd.append('replace_text_with_ocr',$('replaceOcr').checked?'true':'false');fd.append('dimension_mm',$('dimensionMm').value);fd.append('total_dimension_mm',$('totalDimensionMm').value);fd.append('scale_denominator',$('scaleDenominator').value);fd.append('snap_to_dimensions',$('snapDimensions').checked?'true':'false');fd.append('paper',$('paper').value);fd.append('orientation',$('orientation').value);fd.append('margin_mm',$('margin').value);fd.append('use_auto_labels',$('useAutoLabels').checked?'true':'false');fd.append('labels',JSON.stringify(labels));fd.append('exclusions',JSON.stringify(exclusions));$('convert').disabled=true;const started=Date.now();const timer=setInterval(()=>{$('status').textContent=`変換中です… ${Math.round((Date.now()-started)/1000)}秒経過。大きな図面では3〜6分ほどかかる場合があります。そのままお待ちください。`;},1000);$('status').textContent='変換中です… 大きな図面では3〜6分ほどかかる場合があります。そのままお待ちください。';try{const r=await fetch('/api/convert',{method:'POST',body:fd});const d=await r.json();if(!r.ok)throw new Error(d.error||'変換に失敗しました。');jobId=d.job_id;imgW=d.width;imgH=d.height;currentLayers=d.layers;const prefix=$('layerPrefix').value.trim();if(prefix){currentLayers=currentLayers.map(l=>({...l,name:prefix+l.name}));fetch(`/api/jobs/${jobId}/layers`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(currentLayers)});}ocrLabels=d.ocr_labels||[];renderOcr();$('svgHost').innerHTML=d.svg;$('empty').style.display='none';$('canvasWrap').style.display='block';$('downloadSvg').disabled=false;$('downloadCsv').disabled=false;$('downloadPdf').disabled=false;$('downloadDxf').disabled=false;renderLayers(d.layers);$('fit').click();const s=d.stats;lastStats=s;$('status').innerHTML='<strong>変換できました。</strong>';$('stats').textContent=`サイズ: ${d.width} × ${d.height}px\nレイヤー: ${s.layer_count} / OCR文字: ${s.ocr_count||0} / 自動ラベル: ${s.auto_label_count||0}\nアンカーポイント: ${s.total_points.toLocaleString()}\n寸法校正: ${s.calibration?.px_per_mm?`${s.calibration.dimension_mm}mm=${s.calibration.grid_spacing_px.toFixed(1)}px / 1:${s.calibration.scale_denominator||'-'}`:'未校正'}\n黒線再現率: ${Math.round((s.quality?.black?.recall||0)*100)}% / 赤線再現率: ${Math.round((s.quality?.red?.recall||0)*100)}%\n${s.alignment?s.alignment.message+'\n':''}${(s.warnings||[]).join('\n')}\n未確認OCR：${ocrLabels.filter(l=>(l.confidence||0)<0.85).length}件（右側で信頼度が低い順に確認）\n提出前にIllustratorで寸法文字とラベルだけ最終確認してください。`;}catch(e){$('status').textContent='エラー: '+e.message;}finally{clearInterval(timer);$('convert').disabled=false;}};
+function pointInImage(ev){const r=$('canvasWrap').getBoundingClientRect();return{x:(ev.clientX-r.left)/r.width*imgW,y:(ev.clientY-r.top)/r.height*imgH,nx:(ev.clientX-r.left)/r.width,ny:(ev.clientY-r.top)/r.height};}
+$('labelMode').onclick=()=>{mode=mode==='label'?null:'label';$('modeHint').textContent=mode==='label'?'配置したい場所をクリック':' ';};
+$('excludeMode').onclick=()=>{mode=mode==='exclude'?null:'exclude';$('modeHint').textContent=mode==='exclude'?'除外したい範囲をドラッグ':' ';};
+$('frameMode').onclick=()=>{mode=mode==='frame'?null:'frame';$('modeHint').textContent=mode==='frame'?'囲みたい範囲をドラッグ（色と文字は右のラベル設定）':' ';};
+$('clearExclusions').onclick=()=>{exclusions=[];$('status').textContent='除外範囲を解除しました。再変換してください。';};
+$('canvasWrap').addEventListener('click',async ev=>{if(mode!=='label'||!jobId)return;const text=$('labelText').value.trim();if(!text){alert('ラベルの文字を入力してください。');return;}const p=pointInImage(ev);pushHistory();labels.push({text,x:p.x,y:p.y,size:+$('labelSize').value||90,color:$('labelColor').value,anchor:'middle'});renderLabels();await syncLabels();});
+$('canvasWrap').addEventListener('mousedown',ev=>{if(mode!=='exclude'&&mode!=='frame')return;dragStart=pointInImage(ev);const s=$('selection');s.style.display='block';s.style.left=(dragStart.nx*100)+'%';s.style.top=(dragStart.ny*100)+'%';s.style.width='0';s.style.height='0';});
+$('canvasWrap').addEventListener('mousemove',ev=>{if((mode!=='exclude'&&mode!=='frame')||!dragStart)return;const p=pointInImage(ev),s=$('selection');s.style.left=(Math.min(dragStart.nx,p.nx)*100)+'%';s.style.top=(Math.min(dragStart.ny,p.ny)*100)+'%';s.style.width=(Math.abs(p.nx-dragStart.nx)*100)+'%';s.style.height=(Math.abs(p.ny-dragStart.ny)*100)+'%';});
+$('canvasWrap').addEventListener('mouseup',async ev=>{if((mode!=='exclude'&&mode!=='frame')||!dragStart)return;const p=pointInImage(ev);pushHistory();if(mode==='frame'){const fx=Math.min(dragStart.x,p.x),fy=Math.min(dragStart.y,p.y),fw=Math.abs(p.x-dragStart.x),fh=Math.abs(p.y-dragStart.y);labels.push({text:$('labelText').value.trim(),x:fx,y:fy,frame:[fx,fy,fw,fh],size:+$('labelSize').value||90,color:$('labelColor').value,anchor:'start',weight:'700'});renderLabels();await syncLabels();$('status').textContent='枠を追加しました。SVG／PDF／DXFにも入ります。右のラベル一覧から削除できます。';}else{exclusions.push({x1:dragStart.nx,y1:dragStart.ny,x2:p.nx,y2:p.ny});$('status').textContent=`除外範囲を${exclusions.length}件設定しました。再変換してください。`;}dragStart=null;$('selection').style.display='none';});
+$('downloadCsv').onclick=()=>{if(!lastStats)return;const rows=[['項目','値'],['部屋の四角形',lastStats.room_count||0],['ドアの四角形',lastStats.door_count||0],['OCR文字',lastStats.ocr_count||0],['自動ラベル',lastStats.auto_label_count||0],['寸法校正mm',lastStats.calibration?.dimension_mm||''],['縮尺',lastStats.calibration?.scale_denominator?'1:'+lastStats.calibration.scale_denominator:''],['全長mm',lastStats.calibration?.total_grid_mm||'']];const csv='\ufeff'+rows.map(r=>r.join(',')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='drawing_schedule.csv';a.click();};
+$('measureBtn').onclick=()=>{mode=mode==='measure'?null:'measure';measurePoints=[];$('status').textContent=mode==='measure'?'測りたい2点を図面上でクリックしてください。':'寸法測定を終了しました。';};
+$('canvasWrap').addEventListener('click',ev=>{if(mode!=='measure'||!imgW)return;const rect=$('canvasWrap').getBoundingClientRect();const x=(ev.clientX-rect.left)/rect.width*imgW;const y=(ev.clientY-rect.top)/rect.height*imgH;measurePoints.push([x,y]);if(measurePoints.length===2){const dx=measurePoints[1][0]-measurePoints[0][0];const dy=measurePoints[1][1]-measurePoints[0][1];const px=Math.hypot(dx,dy);const per=lastStats?.calibration?.px_per_mm;$('status').textContent=per?`距離: ${Math.round(px/per).toLocaleString()} mm（横 ${Math.round(Math.abs(dx)/per).toLocaleString()} mm / 縦 ${Math.round(Math.abs(dy)/per).toLocaleString()} mm）`:`距離: ${Math.round(px)} px（寸法校正が未完了です）`;measurePoints=[];}});
+
+function drawModel(polys,floors=3){const c=$('modelCanvas');c.style.display='block';const ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);ctx.fillStyle='#1f1f1f';ctx.fillRect(0,0,c.width,c.height);if(!polys.length){ctx.fillStyle='#ddd';ctx.fillText('変換後に3D確認できます',20,40);return;}let xs=[],ys=[];polys.forEach(p=>p.forEach(q=>{xs.push(q[0]);ys.push(q[1])}));const minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys);const scale=Math.min(430/(maxX-minX||1),230/(maxY-minY||1));const proj=(x,y,z)=>[45+(x-minX)*scale+(y-minY)*scale*0.35,285-(y-minY)*scale*0.55-z];const height=18*floors;polys.slice(0,80).forEach(poly=>{ctx.beginPath();poly.forEach((q,i)=>{const a=proj(q[0],q[1],0);i?ctx.lineTo(a[0],a[1]):ctx.moveTo(a[0],a[1])});ctx.closePath();ctx.fillStyle='#555';ctx.fill();ctx.beginPath();poly.forEach((q,i)=>{const a=proj(q[0],q[1],height);i?ctx.lineTo(a[0],a[1]):ctx.moveTo(a[0],a[1])});ctx.closePath();ctx.fillStyle='#9a9a9a';ctx.fill();ctx.strokeStyle='#ddd';ctx.stroke();});ctx.fillStyle='#eee';ctx.fillText(floors+'階建て 簡易3D確認',18,24);}
+$('show3d').onclick=()=>{const path=document.querySelector('#svgHost #gray path');const polys=[];if(path){const nums=(path.getAttribute('d')||'').match(/-?\d+\.?\d*/g)?.map(Number)||[];let poly=[];for(let i=0;i+1<nums.length;i+=2){poly.push([nums[i],nums[i+1]]);if(poly.length>400){polys.push(poly);poly=[];}}if(poly.length>2)polys.push(poly);}drawModel(polys,3);};
+$('aiModelBtn').onclick=()=>{const t=$('aiModelText').value;const floors=parseInt((t.match(/(\d+)階/)||[])[1]||'3');const w=parseInt((t.match(/幅\s*(\d+)/)||[])[1]||'60000');const d=parseInt((t.match(/奥行\s*(\d+)/)||[])[1]||'30000');drawModel([[[0,0],[w,0],[w,d],[0,d]]],floors);$('status').textContent=`簡易モデルを作りました：${floors}階建て、幅${w.toLocaleString()}mm、奥行${d.toLocaleString()}mm`;};
+$('downloadIfc').onclick=()=>{const total=lastStats?.calibration?.total_grid_mm||60000;const ifc=`ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION(('ViewDefinition [ReferenceView]'),'2;1');\nFILE_NAME('drawing_model.ifc','2026-12-23T00:00:00',(''),(''),'','','');\nFILE_SCHEMA(('IFC4'));\nENDSEC;\nDATA;\n#1=IFCPROJECT('0$00000000000000000001',$,'Drawing Model',$,$,$,$,$,$);\n#2=IFCSITE('0$00000000000000000002',$,'Site',$,$,$,$,$,.ELEMENT.,$,$,$,$,$);\n#3=IFCBUILDING('0$00000000000000000003',$,'Building ${total}mm',$,$,$,$,$,.ELEMENT.,$,$,$);\n#4=IFCBUILDINGSTOREY('0$00000000000000000004',$,'1F',$,$,$,$,$,.ELEMENT.,0.);\nENDSEC;\nEND-ISO-10303-21;\n`;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([ifc],{type:'application/octet-stream'}));a.download='drawing_model.ifc';a.click();};
+
+function refreshHistory(){try{const list=JSON.parse(localStorage.getItem('drawingHistory')||'[]');$('historySelect').innerHTML='<option value="">履歴から復元</option>'+list.map((h,i)=>`<option value="${i}">${h.name} ${h.savedAt?.slice(0,16).replace('T',' ')||''}</option>`).join('');}catch(e){}}
+$('preset').onchange=()=>{const v=$('preset').value;if(v==='hospital'){$('paper').value='A1';$('detail').value='fine';$('layerPrefix').value='病院_';}if(v==='school'){$('paper').value='A2';$('detail').value='fine';$('layerPrefix').value='学校_';}if(v==='office'){$('paper').value='A3';$('detail').value='standard';$('layerPrefix').value='事務所_';}if(v==='water'){$('paper').value='A3';$('detail').value='fine';$('layerPrefix').value='水道_';$('constructionType').value='water';}if(v==='sewer'){$('paper').value='A3';$('detail').value='fine';$('layerPrefix').value='下水道_';$('constructionType').value='sewer';}if(v==='road'){$('paper').value='A3';$('detail').value='fine';$('layerPrefix').value='道路_';$('constructionType').value='road';}$('status').textContent='プリセットを適用しました。';};
+$('historySelect').onchange=()=>{const list=JSON.parse(localStorage.getItem('drawingHistory')||'[]');const item=list[Number($('historySelect').value)];if(item){applyProject(item);$('status').textContent='履歴から復元しました：'+item.name;}};
+$('diffBtn').onclick=()=>{const img=$('originalPreview');const on=img.style.mixBlendMode!=='difference';img.style.mixBlendMode=on?'difference':'normal';$('overlay').value=on?65:0;img.style.opacity=on?0.65:0;$('status').textContent=on?'差分表示中です。ずれている部分が色で見えます。':'差分表示を終了しました。';};
+document.querySelectorAll('.precheck').forEach(c=>c.onchange=()=>{const all=[...document.querySelectorAll('.precheck')];$('checkStatus').textContent=all.every(x=>x.checked)?'提出前チェック完了です。':'未確認の項目があります。';});
+$('dxfUnderlay').onchange=async e=>{const f=e.target.files[0];if(!f)return;const text=await f.text();const nums=[];const lines=text.split(/\r?\n/);for(let i=0;i<lines.length-1;i++){if(lines[i].trim()==='10')nums.push([parseFloat(lines[i+1]),0]);if(lines[i].trim()==='20'&&nums.length)nums[nums.length-1][1]=parseFloat(lines[i+1]);}if(!nums.length){$('status').textContent='DXFの線を読み取れませんでした。';return;}let xs=nums.map(p=>p[0]),ys=nums.map(p=>p[1]);let minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys);const pts=nums.slice(0,3000).map(p=>`${((p[0]-minX)/(maxX-minX||1)*imgW).toFixed(1)},${(imgH-(p[1]-minY)/(maxY-minY||1)*imgH).toFixed(1)}`).join(' ');let host=$('dxfHost');if(!host){host=document.createElement('div');host.id='dxfHost';host.style.cssText='position:absolute;inset:0;pointer-events:none';$('canvasWrap').appendChild(host);}host.innerHTML=`<svg viewBox="0 0 ${imgW} ${imgH}" style="width:100%;height:100%"><polyline points="${pts}" fill="none" stroke="#00e5ff" stroke-width="3" opacity="0.75"/></svg>`;$('status').textContent='DXF下絵を重ねました。';};
+$('layerNaming').onchange=()=>{const v=$('layerNaming').value;if(v==='cad')$('layerPrefix').value='C-STR-';else if(v==='construction')$('layerPrefix').value='施工_';else if(!$('layerPrefix').value.startsWith('病院'))$('layerPrefix').value='';$('status').textContent='レイヤー命名を切り替えました。変換後に反映されます。';};
+$('loadDemo').onclick=async()=>{const name=$('demoSelect').value;if(!name){alert('デモ図面を選択してください。');return;}const r=await fetch('/demo/'+encodeURIComponent(name));if(!r.ok){alert('デモ図面を読み込めませんでした。');return;}const blob=await r.blob();const file=new File([blob],name,{type:'image/png'});const dt=new DataTransfer();dt.items.add(file);$('original').files=dt.files;$('original').dispatchEvent(new Event('change'));$('status').textContent='デモ図面を原本に入れました。「ベクター化する」を押してください。';};
+document.querySelectorAll('.constructionLabel').forEach(b=>b.onclick=async()=>{if(!window.__entitlements?.construction){alert('施工管理プランの契約が必要です。');return;}const text=b.textContent.trim();labels.push({text,x:(imgW/2||1000)+((labels.length%5)-2)*180,y:(imgH/2||800)+Math.floor(labels.length/5)*110,size:90,color:'#dc2626',anchor:'middle',weight:'700'});renderLabels();await syncLabels();$('status').textContent=`施工管理ラベル「${text}」を追加しました。`;});
+document.querySelectorAll('.constructionStamp').forEach(b=>b.onclick=async()=>{if(!window.__entitlements?.construction){alert('施工管理プランの契約が必要です。');return;}if(!jobId){alert('先に図面を変換してください。変換後にスタンプを押せます。');return;}pushHistory();const n=labels.filter(l=>l.stamp).length;const dx=(n%4-1.5)*260,dy=(Math.floor(n/4)%3-1)*260;labels.push({text:b.textContent.trim(),stamp:b.dataset.stamp,x:(imgW/2||1000)+dx,y:(imgH/2||800)+dy,size:90,color:b.dataset.color,anchor:'middle',weight:'700'});renderLabels();await syncLabels();$('status').textContent=`スタンプ「${b.textContent.trim()}」を追加しました。不要なら右のラベル一覧から削除できます。`;});
+$('constructionType').onchange=()=>{const map={water:'水道_',sewer:'下水道_',road:'道路_',civil:'土木_'};$('layerPrefix').value=map[$('constructionType').value]||'';$('status').textContent='施工管理テンプレートを適用しました。';};
+$('constructionCsv').onclick=()=>{if(!window.__entitlements?.construction){alert('施工管理プランの契約が必要です。');return;}const rows=[['項目','内容'],['工種',$('constructionType').selectedOptions[0].textContent],['工事名',$('constructionProject').value],['管径・規格',$('pipeSpec').value],['延長m',$('pipeLength').value],['確認','新設・既設・撤去'],['確認','掘削・交通規制・仮設'],['確認','管径・勾配・土被り'],['確認','写真撮影位置・出来形'],...Object.entries(labels.reduce((m,l)=>(m[l.text]=(m[l.text]||0)+1,m),{})).map(([k,v])=>['数量',k+' × '+v])];const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.join(',')).join('\n')],{type:'text/csv'}));a.download='施工管理チェック.csv';a.click();};
+document.querySelectorAll('.stampBtn').forEach(b=>b.onclick=async()=>{if(!window.__entitlements?.construction){alert('施工管理プランの契約が必要です。');return;}labels.push({text:b.dataset.stamp,x:(imgW/2||1000)+((labels.length%5)-2)*220,y:(imgH/2||800)+Math.floor(labels.length/5)*110,size:72,color:'#111827',anchor:'middle',weight:'700'});renderLabels();await syncLabels();$('status').textContent=`スタンプ「${b.dataset.stamp}」を追加しました。`;});
+$('makeSection').onclick=()=>{if(!window.__entitlements?.construction){alert('施工管理プランの契約が必要です。');return;}const d=Number($('sectionDiameter').value)||200,c=Number($('sectionCover').value)||1200,w=Number($('sectionWidth').value)||800,pv=Number($('sectionPavement').value)||100;const scale=0.35,W=Math.max(700,w*scale+360),H=(c+d+500)*scale+220;const x=(W-w*scale)/2,y=120;const pipeY=y+(c)*scale;const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}"><rect width="100%" height="100%" fill="white"/><rect x="${x-160}" y="${y}" width="${w*scale+320}" height="${pv*scale}" fill="#374151"/><text x="${x-150}" y="${y-18}" font-size="28">舗装 t=${pv}mm</text><rect x="${x}" y="${y}" width="${w*scale}" height="${(c+d+200)*scale}" fill="#fef3c7" stroke="#92400e" stroke-width="3" stroke-dasharray="10 6"/>${$('sectionShoring').checked?`<line x1="${x}" y1="${y}" x2="${x}" y2="${y+(c+d+200)*scale}" stroke="#dc2626" stroke-width="8"/><line x1="${x+w*scale}" y1="${y}" x2="${x+w*scale}" y2="${y+(c+d+200)*scale}" stroke="#dc2626" stroke-width="8"/><text x="${x+w*scale+18}" y="${y+80}" font-size="28" fill="#dc2626">土留</text>`:''}<circle cx="${W/2}" cy="${pipeY+d*scale/2}" r="${d*scale/2}" fill="#dbeafe" stroke="#1d4ed8" stroke-width="5"/><text x="${W/2}" y="${pipeY+d*scale/2+10}" font-size="30" text-anchor="middle">φ${d}</text><line x1="${x-70}" y1="${y}" x2="${x-70}" y2="${pipeY}" stroke="#111"/><text x="${x-150}" y="${(y+pipeY)/2}" font-size="28">土被り ${c}mm</text><line x1="${x}" y1="${H-70}" x2="${x+w*scale}" y2="${H-70}" stroke="#111"/><text x="${W/2}" y="${H-28}" font-size="30" text-anchor="middle">掘削幅 ${w}mm／掘削断面積 約${(w*(c+d+200)/1000000).toFixed(2)}㎡</text><text x="${W/2}" y="52" font-size="36" font-weight="700" text-anchor="middle">掘削断面図（確認用）</text></svg>`;downloadSvgText('掘削断面図.svg',svg);$('status').textContent='掘削断面図SVGを書き出しました。数値は現場条件で最終確認してください。';};
+$('checkGradient').onclick=()=>{const up=Number($('upstreamInvert').value),down=Number($('downstreamInvert').value),dist=Number($('pipeDistance').value),gl=Number($('groundLevel').value),d=(Number($('sectionDiameter').value)||200)/1000;if(!dist||Number.isNaN(up)||Number.isNaN(down)||Number.isNaN(gl)){$('gradientResult').textContent='上流管底高・下流管底高・距離・地盤高を入力してください。';return;}const grad=(up-down)/dist*100;const cover=gl-(up+d);let warn=[];if(grad<0)warn.push('勾配が逆です');if(cover<0.6)warn.push('土被りが浅い可能性があります');$('gradientResult').textContent=`勾配：${grad.toFixed(2)}％（${grad?('1/'+Math.round(100/Math.abs(grad))):'-'}）／上流土被り目安：${cover.toFixed(2)}m ${warn.length?'⚠ '+warn.join('、'):'大きな警告はありません'}。確定計算ではなく確認支援です。`;};
+$('makeLegend').onclick=()=>{const items=[['#dc2626','新設'],['#2563eb','既設'],['#eab308','撤去'],['#16a34a','仮設'],['#f97316','掘削範囲'],['#6b7280','舗装復旧']];const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 430"><rect width="100%" height="100%" fill="white"/><text x="30" y="48" font-size="34" font-weight="700">凡例</text>${items.map((it,i)=>`<rect x="30" y="${80+i*54}" width="90" height="34" fill="${it[0]}"/><text x="145" y="${106+i*54}" font-size="30">${it[1]}</text>`).join('')}</svg>`;downloadSvgText('凡例.svg',svg);$('status').textContent='凡例SVGを書き出しました。';};
+refreshHistory();
+
+function chatSay(text){const log=$('chatLog');const div=document.createElement('div');div.className='note';div.textContent=text;log.appendChild(div);log.scrollTop=log.scrollHeight;}
+async function syncLayersFromChat(){if(!jobId)return;const r=await fetch(`/api/jobs/${jobId}/layers`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(currentLayers)});const d=await r.json();if(d.svg)$('svgHost').innerHTML=d.svg;renderLayers(currentLayers);}
+$('chatSend').onclick=async()=>{const text=$('chatInput').value.trim();if(!text)return;chatSay('あなた：'+text);$('chatInput').value='';let done='';
+ const hide=text.includes('非表示')||text.includes('消して')||text.includes('隠して');
+ const show=text.includes('表示')&&!hide;
+ const targets=currentLayers.filter(l=>text.includes(l.name)||(text.includes('グレー')&&(l.id==='gray'||l.id==='facade-gray'))||(text.includes('写真')&&l.id==='photo')||(text.includes('赤')&&l.id.includes('red'))||(text.includes('黒')&&l.id.includes('black')));
+ if(targets.length&&(hide||show)){targets.forEach(l=>l.visible=show);await syncLayersFromChat();done=`${targets.map(l=>l.name).join('、')}を${show?'表示':'非表示'}にしました。`;}
+ else if(text.includes('グレー')&&(text.includes('濃く')||text.includes('薄く'))){const g=currentLayers.find(l=>l.id==='gray'||l.id==='facade-gray');if(g){g.color=text.includes('濃く')?'#4d4d4d':'#9a9a9a';await syncLayersFromChat();done='建物グレーの濃さを変えました。';}else{done='建物グレーのレイヤーがまだありません。変換後に試してください。';}}
+ else if(text.includes('ラベル')&&text.includes('追加')){const m=text.match(/ラベルに(.+?)を追加/)||text.match(/「(.+?)」/);const label=m?m[1]:'ラベル';labels.push({text:label,x:imgW/2||1000,y:imgH/2||800,size:Number($('labelSize').value)||90,color:$('labelColor').value,anchor:'middle',weight:'700'});renderLabels();await syncLabels();done=`ラベル「${label}」を中央に追加しました。位置は文字ツールで調整できます。`;}
+ else if(text.includes('文字')&&(text.includes('大きく')||text.includes('小さく'))){if(!labels.length&&!ocrLabels.length){done='大きさを変えられる文字がまだありません。変換後に試してください。';}else{const f=text.includes('大きく')?1.2:0.85;labels=labels.map(l=>({...l,size:Math.round((l.size||90)*f)}));ocrLabels=ocrLabels.map(l=>({...l,size:Math.round((l.size||60)*f)}));renderLabels();renderOcr();await syncLabels();done='文字の大きさを変えました。';}}
+ else if(text.includes('3D')){if(!window.__entitlements?.architecture){done='3D確認は建築図面プランの契約が必要です。';}else{$('show3d').click();done='3D確認を表示しました。';}}
+ else if(text.includes('保存')){$('saveProject').click();done='プロジェクト保存を開きました。';}
+ else if(text.includes('差分')){$('diffBtn').click();done='差分表示を切り替えました。';}
+ else if(text.includes('立面')){if(!window.__entitlements?.architecture){done='簡易立面図は建築図面プランの契約が必要です。';}else{$('makeElevation').click();done='簡易立面図を作りました。';}}
+ else if(text.includes('配置')){if(!window.__entitlements?.architecture){done='簡易配置図は建築図面プランの契約が必要です。';}else{$('makeSite').click();done='簡易配置図を作りました。';}}
+ else if(text.includes('指示')&&(text.includes('削除')||text.includes('消して'))){$('clearInstruction').click();done='指示図・完成見本を削除しました。';}
+ else{done='その指示はまだ自動編集できません。「建物グレーを濃く」「写真を非表示」「ラベルに○○を追加」「文字を大きく」のように言ってください。';}
+ chatSay('ソフト：'+done);$('status').textContent=done;};
+document.querySelectorAll('.chatExample').forEach(b=>b.onclick=()=>{$('chatInput').value=b.textContent;$('chatSend').click();});
+$('ocrSearch')?.addEventListener('input',renderOcr);$('chatInput').addEventListener('keydown',e=>{if(e.key==='Enter')$('chatSend').click();});
+async function downloadWithProgress(fmt,btn){if(!jobId)return;const label=btn.textContent;const points=lastStats?.total_points||50000;const estimate=fmt==='dxf'?Math.max(5,Math.round(points/8000)):fmt==='pdf'?Math.max(3,Math.round(points/15000)):3;const started=Date.now();btn.disabled=true;const tick=()=>{const sec=Math.round((Date.now()-started)/1000);const remain=Math.max(0,estimate-sec);btn.textContent=`${label} ${sec}秒`; $('status').textContent=`${label}を書き出し中です… ${sec}秒経過。目安は約${estimate}秒で、あと約${remain}秒ほどです。大きな図面では少し長くなる場合があります。`;};tick();const timer=setInterval(tick,1000);try{const r=await fetch(`/api/jobs/${jobId}/download.${fmt}`);if(!r.ok)throw new Error('書き出しに失敗しました。再変換してください。');const blob=await r.blob();const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`drawing_vector.${fmt}`;a.click();const sec=Math.max(1,Math.round((Date.now()-started)/1000));$('status').textContent=`${label}の書き出しが終わりました（${sec}秒）。ダウンロードフォルダを確認してください。`;}catch(e){$('status').textContent='エラー: '+e.message;}finally{clearInterval(timer);btn.textContent=label;btn.disabled=false;}}
+
+$('clearOriginal').onclick=()=>{$('original').value='';$('originalName').textContent='JPG / PNG / PDF をクリックまたはドラッグ。完成図1枚だけでも自動変換できます';$('originalPreview').removeAttribute('src');$('status').textContent='原本図面を削除しました。';};
+$('clearInstruction').onclick=()=>{$('instruction').value='';$('instructionName').textContent='色分けした指示図や完成見本を入れると、色・写真・大きなラベルまで自動。回転や位置ずれも自動で合わせます';$('status').textContent='指示図・完成見本を削除しました。';};
+
+function footprintBox(){const path=document.querySelector('#svgHost #gray path');if(!path)return null;const nums=(path.getAttribute('d')||'').match(/-?\d+\.?\d*/g)?.map(Number)||[];let xs=[],ys=[];for(let i=0;i+1<nums.length;i+=2){xs.push(nums[i]);ys.push(nums[i+1]);}if(!xs.length)return null;return {minX:Math.min(...xs),maxX:Math.max(...xs),minY:Math.min(...ys),maxY:Math.max(...ys)};}
+function downloadSvgText(name,svg){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));a.download=name;a.click();}
+$('makeElevation').onclick=()=>{const b=footprintBox();if(!b){$('status').textContent='先に平面図を変換してください。';return;}const floors=parseInt(($('aiModelText').value.match(/(\d+)階/)||[])[1]||'3');const w=Math.max(600,Math.round(b.maxX-b.minX));const h=floors*180;let windows='';for(let f=0;f<floors;f++)for(let x=60;x<w-60;x+=140)windows+=`<rect x="${x}" y="${80+f*180}" width="80" height="90" fill="#dbeafe" stroke="#111"/>`;let lines='';for(let f=1;f<floors;f++)lines+=`<line x1="0" y1="${f*180+40}" x2="${w}" y2="${f*180+40}" stroke="#111"/>`;const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h+160}"><rect width="100%" height="100%" fill="white"/><rect x="0" y="40" width="${w}" height="${h}" fill="#e5e0d8" stroke="#111" stroke-width="3"/>${lines}${windows}<line x1="-40" y1="${h+40}" x2="${w+40}" y2="${h+40}" stroke="#111" stroke-width="3"/><text x="${w/2}" y="${h+110}" font-size="42" text-anchor="middle">簡易立面図（${floors}階建て・確認用）</text></svg>`;downloadSvgText('簡易立面図.svg',svg);$('status').textContent='簡易立面図を書き出しました。';};
+$('makeSite').onclick=()=>{const b=footprintBox();if(!b){$('status').textContent='先に平面図を変換してください。';return;}const w=Math.round(b.maxX-b.minX),h=Math.round(b.maxY-b.minY);const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w+400} ${h+500}"><rect width="100%" height="100%" fill="white"/><rect x="80" y="80" width="${w+240}" height="${h+240}" fill="#dcfce7" stroke="#166534" stroke-width="3"/><rect x="200" y="200" width="${w}" height="${h}" fill="#666" stroke="#111" stroke-width="3"/><rect x="80" y="${h+340}" width="${w+240}" height="90" fill="#d1d5db" stroke="#111"/><text x="${(w+400)/2}" y="${h+395}" font-size="42" text-anchor="middle">道路（簡易）</text><text x="${(w+400)/2}" y="${h/2+220}" font-size="54" fill="white" text-anchor="middle">建物</text><text x="120" y="150" font-size="42">植栽・敷地（簡易配置図・確認用）</text></svg>`;downloadSvgText('簡易配置図.svg',svg);$('status').textContent='簡易配置図を書き出しました。';};
+
+let viewAngle=0;
+function applyRotate(){const wrap=$('canvasWrap');wrap.style.transform=`rotate(${viewAngle}deg)`;wrap.style.transformOrigin='center center';$('rotateLabel').textContent=viewAngle+'°';$('status').textContent=`表示を${viewAngle}°回転しました。方位記号や文字は元のままです。書き出し内容は変わりません。`;}
+$('rotateLeft').onclick=()=>{viewAngle=(viewAngle+270)%360;applyRotate();};
+$('rotateRight').onclick=()=>{viewAngle=(viewAngle+90)%360;applyRotate();};
+
+$('makeTitleBlock').onclick=()=>{const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1682 1188"><rect width="100%" height="100%" fill="white"/><rect x="40" y="40" width="1602" height="1108" fill="none" stroke="#111" stroke-width="4"/><rect x="1080" y="980" width="562" height="168" fill="white" stroke="#111" stroke-width="3"/><line x1="1080" y1="1036" x2="1642" y2="1036" stroke="#111"/><line x1="1080" y1="1092" x2="1642" y2="1092" stroke="#111"/><text x="1100" y="1022" font-size="30">工事名：${$('titleProject').value||''}</text><text x="1100" y="1078" font-size="30">図面名：${$('titleDrawing').value||''}</text><text x="1100" y="1134" font-size="30">縮尺：${$('titleScale').value||''}　日付：${$('titleDate').value||''}</text></svg>`;downloadSvgText('図面枠_表題欄.svg',svg);$('status').textContent='図面枠・表題欄SVGを書き出しました。';};
+$('makeGrid').onclick=()=>{const spacing=Number($('gridSpacing').value)||5600;const count=Math.max(2,Number($('gridCount').value)||20);const scale=0.02;const w=spacing*(count-1)*scale+200;let lines='';for(let i=0;i<count;i++){const x=100+i*spacing*scale;lines+=`<line x1="${x}" y1="80" x2="${x}" y2="520" stroke="#111" stroke-dasharray="18 8 4 8"/><circle cx="${x}" cy="55" r="24" fill="white" stroke="#111"/><text x="${x}" y="65" font-size="26" text-anchor="middle">${i+1}</text>`;}const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} 620"><rect width="100%" height="100%" fill="white"/>${lines}<text x="100" y="590" font-size="30">通り芯 ${spacing}mm × ${count-1} = ${(spacing*(count-1)).toLocaleString()}mm</text></svg>`;downloadSvgText('通り芯.svg',svg);$('status').textContent='通り芯SVGを書き出しました。';};
+$('downloadSvg').onclick=e=>{if(jobId){downloadWithProgress('svg',e.currentTarget);return;}const svg=$('svgHost').innerHTML.trim();if(!svg)return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));a.download='drawing_vector.svg';a.click();$('status').textContent='SVGの書き出しが終わりました。';};
+$('downloadPdf').onclick=e=>downloadWithProgress('pdf',e.currentTarget);
+$('downloadDxf').onclick=e=>downloadWithProgress('dxf',e.currentTarget);
+$('undo').onclick=async()=>{const prev=history.pop();if(!prev)return;redoHistory.push(JSON.stringify({labels,ocrLabels,exclusions}));const d=JSON.parse(prev);labels=d.labels;ocrLabels=d.ocrLabels;exclusions=d.exclusions;renderLabels();renderOcr();await syncLabels();$('status').textContent='直前の編集を取り消しました。';};
+$('redo').onclick=async()=>{const next=redoHistory.pop();if(!next)return;history.push(JSON.stringify({labels,ocrLabels,exclusions}));const d=JSON.parse(next);labels=d.labels;ocrLabels=d.ocrLabels;exclusions=d.exclusions;renderLabels();renderOcr();await syncLabels();$('status').textContent='編集をやり直しました。';};
+async function setAllLayers(visible,soloId=null){currentLayers=currentLayers.map(l=>({...l,visible:soloId?l.id===soloId:visible}));renderLayers(currentLayers);currentLayers.forEach(l=>{const g=document.querySelector('#svgHost #'+CSS.escape(l.id));if(g)g.style.display=l.visible?'':'none';});if(jobId)await fetch(`/api/jobs/${jobId}/layers`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(currentLayers)});}
+$('showAllLayers').onclick=()=>setAllLayers(true);$('hideAllLayers').onclick=()=>setAllLayers(false);
+document.addEventListener('click',e=>{const b=e.target.closest('[data-solo]');if(b)setAllLayers(true,b.dataset.solo);});
+$('helpBtn').onclick=()=>alert('基本操作\n・左上のロゴ／トップへ：モード選択に戻る\n・0：全体表示　+ / -：拡大・縮小\n・ホイール：拡大・縮小\n・Spaceを押しながらドラッグ：画面を移動\n・T：文字を置く　E：不要部分を囲む\n・⌘Z：取り消し　⌘⇧Z：やり直し\n・⌘S：プロジェクト保存\n・ラベル一覧の複製ボタンで文字をコピーできます');
+function fileToDataUrl(file){return new Promise((resolve,reject)=>{if(!file){resolve('');return;}const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(file);});}
+async function dataUrlToFile(dataUrl,name){if(!dataUrl)return null;const blob=await (await fetch(dataUrl)).blob();return new File([blob],name||'drawing.jpg',{type:blob.type||'image/jpeg'});}
+async function setInputFile(id,dataUrl,name){const file=await dataUrlToFile(dataUrl,name);if(!file)return false;try{const dt=new DataTransfer();dt.items.add(file);$(id).files=dt.files;return true;}catch(e){return false;}}
+function projectSettings(name){return {version:3,name:name||'図面プロジェクト',savedAt:new Date().toISOString(),originalName:$('original').files[0]?.name||'',instructionName:$('instruction').files[0]?.name||'',detail:$('detail').value,drawingType:$('drawingType').value,includeGray:$('includeGray').checked,simplifyPlan:$('simplifyPlan').checked,matchFinished:$('matchFinished').checked,useOcr:$('useOcr').checked,ocrVisible:$('ocrVisible').checked,replaceOcr:$('replaceOcr').checked,paper:$('paper').value,dimensionMm:$('dimensionMm').value,totalDimensionMm:$('totalDimensionMm').value,scaleDenominator:$('scaleDenominator').value,snapDimensions:$('snapDimensions').checked,orientation:$('orientation').value,margin:$('margin').value,layerPrefix:$('layerPrefix')?.value||'',labels,ocrLabels,exclusions,layers:currentLayers,stats:lastStats,imgW,imgH};}
+async function projectData(name){const data=projectSettings(name);data.originalData=await fileToDataUrl($('original').files[0]);data.instructionData=await fileToDataUrl($('instruction').files[0]);data.svg=$('svgHost').innerHTML.trim();return data;}
+async function applyProject(d){$('detail').value=d.detail||'fine';$('drawingType').value=d.drawingType||'auto';$('includeGray').checked=d.includeGray!==false;$('simplifyPlan').checked=d.simplifyPlan!==false;$('matchFinished').checked=d.matchFinished!==false;$('useOcr').checked=d.useOcr!==false;$('ocrVisible').checked=!!d.ocrVisible;$('replaceOcr').checked=!!d.replaceOcr;$('paper').value=d.paper||'A3';$('dimensionMm').value=d.dimensionMm||'';$('totalDimensionMm').value=d.totalDimensionMm||'';$('scaleDenominator').value=d.scaleDenominator||'';$('snapDimensions').checked=d.snapDimensions!==false;$('orientation').value=d.orientation||'landscape';$('margin').value=d.margin||10;if($('layerPrefix'))$('layerPrefix').value=d.layerPrefix||'';labels=d.labels||[];ocrLabels=d.ocrLabels||[];exclusions=d.exclusions||[];if(d.layers)currentLayers=d.layers;lastStats=d.stats||lastStats;imgW=d.imgW||imgW;imgH=d.imgH||imgH;jobId=null;$('downloadPdf').disabled=true;$('downloadDxf').disabled=true;if(!d.svg)$('downloadSvg').disabled=true;await setInputFile('original',d.originalData,d.originalName);await setInputFile('instruction',d.instructionData,d.instructionName);if(d.originalData)$('originalPreview').src=d.originalData;if(d.svg){$('svgHost').innerHTML=d.svg;$('empty').style.display='none';$('canvasWrap').style.display='block';$('downloadSvg').disabled=false;$('downloadCsv').disabled=!lastStats;renderLayers(currentLayers);if(imgW)$('fit').click();}renderLabels();renderOcr();}
+$('saveProject').onclick=async()=>{const name=prompt('プロジェクト名を入力してください','病院図面')||'図面プロジェクト';$('status').textContent='プロジェクトを保存しています…';try{const data=await projectData(name);const light=projectSettings(name);try{localStorage.setItem('drawingProject',JSON.stringify(light));const list=JSON.parse(localStorage.getItem('drawingHistory')||'[]');list.unshift(light);localStorage.setItem('drawingHistory',JSON.stringify(list.slice(0,10)));refreshHistory();}catch(e){}const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));a.download=name+'_プロジェクト.json';a.click();$('status').textContent='プロジェクトを保存しました：'+name+'（原本・指示図・変換結果も入っています）';}catch(e){$('status').textContent='プロジェクト保存に失敗しました：'+e.message;}};
+$('loadProject').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());await applyProject(d);try{const light={...d};delete light.originalData;delete light.instructionData;delete light.svg;localStorage.setItem('drawingProject',JSON.stringify(light));}catch(err){}$('status').textContent='プロジェクトを開きました：'+(d.name||f.name)+(d.svg?'（変換結果を表示中。PDF／DXFは再変換後に書き出せます）':'（設定を復元しました。原本を選んで変換してください）');}catch(err){$('status').textContent='プロジェクトを開けませんでした：'+err.message;}};
+try{const saved=localStorage.getItem('drawingProject');if(saved){applyProject(JSON.parse(saved));}}catch(e){}
+$('batchOriginals').onchange=e=>$('batchOriginalName').textContent=e.target.files.length?`${e.target.files.length}ファイル選択中`:'未選択';
+$('batchInstructions').onchange=e=>$('batchInstructionName').textContent=e.target.files.length?`${e.target.files.length}ファイル選択中`:'未選択';
+$('batchConvert').onclick=async()=>{const files=$('batchOriginals').files;if(!files.length){alert('原本図面を複数選択してください。');return;}const fd=new FormData();[...files].forEach(f=>fd.append('originals',f));[...$('batchInstructions').files].forEach(f=>fd.append('instructions',f));fd.append('drawing_type',$('drawingType').value);fd.append('detail',$('detail').value);fd.append('include_gray',$('includeGray').checked?'true':'false');fd.append('match_finished_style',$('matchFinished').checked?'true':'false');fd.append('include_photo',$('matchFinished').checked?'true':'false');fd.append('simplify_plan',$('simplifyPlan').checked?'true':'false');fd.append('match_finished_style',$('matchFinished').checked?'true':'false');fd.append('include_photo',$('matchFinished').checked?'true':'false');fd.append('simplify_plan',$('simplifyPlan').checked?'true':'false');fd.append('use_ocr',$('useOcr').checked?'true':'false');fd.append('ocr_visible',$('ocrVisible').checked?'true':'false');fd.append('replace_text_with_ocr',$('replaceOcr').checked?'true':'false');fd.append('dimension_mm',$('dimensionMm').value);fd.append('total_dimension_mm',$('totalDimensionMm').value);fd.append('scale_denominator',$('scaleDenominator').value);fd.append('snap_to_dimensions',$('snapDimensions').checked?'true':'false');fd.append('paper',$('paper').value);fd.append('orientation',$('orientation').value);fd.append('margin_mm',$('margin').value);$('batchConvert').disabled=true;$('status').textContent='一括変換中です…';try{const r=await fetch('/api/batch',{method:'POST',body:fd});if(!r.ok)throw new Error((await r.json()).error||'一括変換に失敗しました。');const blob=await r.blob();const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='drawing_vectors.zip';a.click();$('status').textContent='一括変換が完了しました。';}catch(e){$('status').textContent='エラー: '+e.message;}finally{$('batchConvert').disabled=false;}};
+let spaceDown=false;document.addEventListener('keydown',e=>{if(e.code==='Space'&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){spaceDown=true;$('stage').style.cursor='grab';}});document.addEventListener('keyup',e=>{if(e.code==='Space'){spaceDown=false;$('stage').style.cursor='';}});$('stage').addEventListener('wheel',e=>{if(!imgW)return;e.preventDefault();setZoom(zoom*(e.deltaY<0?1.12:1/1.12));},{passive:false});let panStart=null;$('stage').addEventListener('mousedown',e=>{if(spaceDown){panStart={x:e.clientX,y:e.clientY,sl:$('stage').scrollLeft,st:$('stage').scrollTop};e.preventDefault();}});document.addEventListener('mousemove',e=>{if(panStart){$('stage').scrollLeft=panStart.sl-(e.clientX-panStart.x);$('stage').scrollTop=panStart.st-(e.clientY-panStart.y);}});document.addEventListener('mouseup',()=>panStart=null);document.addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;if((e.metaKey||e.ctrlKey)&&e.shiftKey&&e.key.toLowerCase()==='z'){e.preventDefault();$('redo').click();}else if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='s'){e.preventDefault();$('saveProject').click();}else if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z'){e.preventDefault();$('undo').click();}else if(e.key==='0')$('fit').click();else if(e.key==='+'||e.key==='=')$('zoomIn').click();else if(e.key==='-')$('zoomOut').click();else if(e.key.toLowerCase()==='t')$('labelMode').click();else if(e.key.toLowerCase()==='e')$('excludeMode').click();});
+</script>
+
+<script>
+(function(){
+ const PLANS={
+  'ZUMEN-KOBO-TRIAL-2026':{architecture:true,construction:false,label:'建築図面プラン試用'},
+  'ZUMEN-KOBO-SEKO-2026':{architecture:false,construction:true,label:'施工管理プラン試用'},
+  'ZUMEN-KOBO-ALL-2026':{architecture:true,construction:true,label:'全プラン許可'}
+ };
+ const expiry=new Date('2027-01-31T23:59:59+09:00');
+ let entitlements={architecture:false,construction:false,label:'未契約'};
+ function applyMode(mode){
+   window.__entitlements=entitlements;
+   const isConstruction=mode==='construction';
+   document.getElementById('modeBadge').textContent=(isConstruction?'施工管理モード':'建築図面モード')+'／'+entitlements.label;
+   document.getElementById('constructionPanel').classList.toggle('lockedBox',!entitlements.construction);
+   document.querySelectorAll('#show3d,#downloadIfc,#aiModelBtn,#makeElevation,#makeSite').forEach(el=>{el.disabled=!entitlements.architecture;el.title=entitlements.architecture?'':'建築図面プランの契約が必要です';});
+   if(isConstruction){
+     document.getElementById('preset').value='water';
+     document.getElementById('constructionType').value='water';
+     document.getElementById('layerPrefix').value='水道_';
+     document.getElementById('status').textContent='施工管理モードです。水道・下水道・道路工事のテンプレートとラベルが使えます。';
+   }else{
+     document.getElementById('status').textContent='建築図面モードです。平面図・立面図・配置図の書き直し支援が使えます。';
+   }
+   localStorage.setItem('zumenMode',mode);
+ }
+ function showLogin(){
+   document.getElementById('loginOverlay')?.remove();
+   const overlay=document.createElement('div');overlay.className='loginOverlay';overlay.id='loginOverlay';
+   overlay.innerHTML=`<div class="loginCard"><h1>図面ベクター工房</h1><p>使う仕事に合わせてモードを選んでください。契約していないプランの機能は使えません。許可された無料利用・割引契約もライセンスキーで管理します。</p><div class="licenseRow"><input id="licenseInput" type="text" placeholder="ライセンスキーを入力"><button id="licenseApply">キーを確認</button></div><p id="licenseMessage">試用期限：2027年1月31日まで</p><div class="planGrid"><button class="planCard" id="chooseArchitecture"><strong>建築図面モード</strong><span>平面図・立面図・配置図をIllustrator／DXFで編集できる形へ。色分け、写真、大きなラベル、寸法校正、簡易3D・立面図・配置図。</span><div class="planPrice">月額4,980円</div><span id="architectureState">契約確認が必要です</span></button><button class="planCard" id="chooseConstruction"><strong>施工管理モード</strong><span>水道・下水道・道路工事向け。新設／既設、掘削、舗装復旧、交通規制、仮設、写真位置、出来形確認のラベル、仕切弁・消火栓・マンホール等のスタンプとチェックCSV。</span><div class="planPrice">月額6,980円</div><span id="constructionState">契約確認が必要です</span></button></div><p>両方セットは月額8,980円です。単品契約では契約していないモードは使えません。将来はStripe決済後に自動でライセンス発行・解約停止します。</p></div>`;
+   document.body.appendChild(overlay);
+   const refresh=()=>{
+     const a=document.getElementById('chooseArchitecture'),c=document.getElementById('chooseConstruction');
+     a.classList.toggle('locked',!entitlements.architecture);c.classList.toggle('locked',!entitlements.construction);
+     document.getElementById('architectureState').textContent=entitlements.architecture?'利用できます':'未契約：この機能は使えません';
+     document.getElementById('constructionState').textContent=entitlements.construction?'利用できます':'未契約：この機能は使えません';
+   };
+   const checkKey=(key)=>{
+     if(new Date()>expiry){document.getElementById('licenseMessage').textContent='試用期限が切れています。契約が必要です。';return false;}
+     if(!PLANS[key]){document.getElementById('licenseMessage').textContent='ライセンスキーが確認できませんでした。';return false;}
+     entitlements=PLANS[key];localStorage.setItem('zumenLicense',key);
+     document.getElementById('licenseMessage').textContent=entitlements.label+'を確認しました。モードを選んでください。';refresh();return true;
+   };
+   document.getElementById('licenseApply').onclick=()=>checkKey(document.getElementById('licenseInput').value.trim());
+   document.getElementById('chooseArchitecture').onclick=()=>{if(!entitlements.architecture){alert('建築図面プランの契約が必要です。');return;}overlay.remove();applyMode('architecture');};
+   document.getElementById('chooseConstruction').onclick=()=>{if(!entitlements.construction){alert('施工管理プランの契約が必要です。');return;}overlay.remove();applyMode('construction');};
+   const saved=localStorage.getItem('zumenLicense');
+   if(saved&&PLANS[saved]&&new Date()<=expiry){entitlements=PLANS[saved];document.getElementById('licenseInput').value=saved;document.getElementById('licenseMessage').textContent=entitlements.label+'を確認済みです。モードを選んでください。';}
+   refresh();
+ }
+ document.getElementById('switchMode').onclick=showLogin;
+ document.getElementById('goTop').onclick=showLogin;
+ ['logoHome','brandHome'].forEach(id=>{const el=document.getElementById(id);el.onclick=showLogin;el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();showLogin();}};});
+ showLogin();
+})();
+</script>
+</body>
+</html>

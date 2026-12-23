@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+input/
+output/
+work/
+demo_output/
+demo_external/
+.env
+.wrangler/
+node_modules/
